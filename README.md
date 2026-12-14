@@ -1,49 +1,49 @@
-# Lablink - Multi-Tenant Medical Laboratory SaaS for Nigeria
+# Lablinks — Multi-Tenant Diagnostic Marketplace, LabOS & AI Platform
 
-Lablink connects Nigerian patients with MLSCN-accredited medical laboratories and equips labs with a branded operating dashboard.
+Lablinks connects patients to verified diagnostic laboratories while powering end-to-end laboratory operations, specimen traceability, regulatory compliance, operational intelligence, and multi-market readiness.
 
-## Highlights
-- **PostgreSQL Multi-Tenancy with Row-Level Security (RLS)**: Cryptographically verified and tested tenant isolation.
-- **Paystack & Cash/POS Integration**: Prices stored in integer kobo (NGN), idempotent webhook processing, mock provider for offline development.
-- **Digitally Signed, QR-Verified Results**: Ed25519 cryptographic signatures with public QR verification at `/verify/[token]` preserving patient privacy.
-- **Assistive, Non-Diagnostic AI**: Result explainers, smart test finder, natural-language search with emergency red-flag handling and strict non-diagnostic guardrails.
-- **Nigerian Context**: MLSCN licensing, 40 starter Nigerian tests, Lagos/Abuja LGAs, Africa/Lagos timezone, mobile-first responsive design.
+## Platform Ecosystem
+
+1. **Marketplace (Patient Discovery & Booking)**
+   - Accredited laboratory search by location, department, test catalog, price, and turnaround SLA (`/search`, `/labs/[slug]`, `/book`).
+   - Home phlebotomy and walk-in scheduling with configurable payment providers (Paystack / Cash POS / Stripe adapter).
+   - Patient portal (`/patient/dashboard`), trend tracking, downloadable reports, and public Ed25519 QR verification (`/verify`, `/verify/[token]`).
+
+2. **LabOS (Multi-Tenant Laboratory Operating System)**
+   - Isolated tenant workspaces (`/lab/[slug]/overview`, `bookings`, `samples`, `catalog`, `results`, `inventory`, `finance`, `staff`, `settings`, `audit`).
+   - 7-stage traceable sample lifecycle (`REGISTERED → COLLECTED → RECEIVED → PROCESSING → COMPLETED → VALIDATED → RELEASED`) plus rejection & recollection workflows.
+   - Separated result entry, critical threshold flagging, QA validation, authorised signatory release, amendment versioning, and SHA-256 + Ed25519 signing.
+   - Reagent lot tracking, expiry alerts, supplier purchase receipts, atomic consumption movements, equipment maintenance tracking, and workflow automation rules (`/lab/[slug]/analytics`, `/lab/[slug]/automation`).
+   - 8-role RBAC matrix (`lab_owner`, `lab_admin`, `lab_manager`, `scientist`, `phlebotomist`, `receptionist`, `finance_officer`, `qa_officer`) backed by PostgreSQL Row-Level Security (RLS).
+
+3. **LabLink AI (Operations Copilot & Intelligence)**
+   - Provider-independent AI routing (`GEMINI_API_KEY`, `OPENAI_API_KEY`, or deterministic rule fallback).
+   - RBAC-gated Operations Copilot (`/lab/[slug]/ai`), operational bottleneck analytics, honest statistical depletion & workload checks (`insufficient_data` when history is inadequate), and traceable governance logs (`ai_interactions`).
+   - Patient-facing non-diagnostic explanations and catalog grounding with strict emergency red-flag escalation.
+
+4. **Super Administrator & International Readiness**
+   - Central platform governance (`/admin`): facility KYC document verification, configurable subscription tiers & commissions, platform test categories, support queue, health telemetry, and **Markets & Localization** controls (`/api/admin/markets`).
+   - Nigeria (`NG`, `NGN`, `Africa/Lagos`, `DD/MM/YYYY`, `SI`, `MLSCN`) is the active launch market; additional country blueprints (`GH`, `KE`, `GB`, `US`) stay staged cleanly until enabled.
 
 ## Quick Start
 
-### 1. Install & Setup
 ```bash
+# 1. Install dependencies
 npm install
-```
 
-### 2. Run Tests
-```bash
-npm test
-```
-Runs the Vitest test suite proving:
-- PostgreSQL Row-Level Security tenant isolation (Lab A cannot read Lab B's data).
-- Ed25519 cryptographic signing and verification.
-- Paystack webhook idempotency.
+# 2. Configure environment variables
+cp .env.example .env.local
 
-### 3. Seed Database
-```bash
+# 3. Seed database (uses PGlite locally when DATABASE_URL is unset)
 npm run seed
-```
-Seeds:
-- 3 Lagos labs (Victoria Island, Yaba, Ikeja)
-- 1 Abuja lab (Garki)
-- 1 Pending verification lab
-- 40 Nigerian starter tests with reference ranges
-- 2 Patients with historical repeat test records for trend charts
 
-### 4. Run Development Server
-```bash
+# 4. Run full verification suites
+npx tsc --noEmit
+npm test
+npm run eval:ai
+
+# 5. Start development server
 npm run dev
 ```
-Visit `http://localhost:3000`.
 
-### 5. Run AI Safety Evaluation Benchmark
-```bash
-npm run eval:ai
-```
-Evaluates 20+ scenarios ensuring non-diagnostic guardrails and emergency red-flag handling.
+Visit `http://localhost:3000`. See [ARCHITECTURE_AND_DEPLOYMENT.md](./ARCHITECTURE_AND_DEPLOYMENT.md) for security controls, database migrations, and Vercel production deployment.

@@ -4,8 +4,8 @@ import { Navbar } from '../shared/components/Navbar';
 import { Footer } from '../shared/components/Footer';
 
 export const metadata: Metadata = {
-  title: 'Lablinks — Find a licensed lab. Book your test. Get a report you can verify.',
-  description: 'Connect with MLSCN licensed diagnostic laboratories in Nigeria, compare transparent test pricing, book walk-ins or home sample collections, and verify authentic diagnostic reports online.'
+  title: 'DamsX — Health Technology | Find a licensed lab. Book your test. Verify reports.',
+  description: 'Connect with licensed diagnostic laboratories, compare transparent test pricing, power end-to-end laboratory operations, and verify authentic diagnostic reports online.'
 };
 
 export default function RootLayout({

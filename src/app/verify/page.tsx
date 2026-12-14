@@ -21,41 +21,31 @@ export default function GeneralVerificationPage() {
       <div className="w-full max-w-lg space-y-6">
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass border border-[var(--border)]">
-            <svg
-              className="w-3.5 h-3.5 text-[var(--accent)]"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
+            <svg className="w-3.5 h-3.5 text-[var(--accent)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <span className="eyebrow-label text-[10px] text-[var(--accent)]">
-              Authenticity Verification
-            </span>
+            <span className="eyebrow-label text-[10px] text-[var(--accent)]">Authenticity Verification</span>
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--text)] tracking-tight">
             Verify a diagnostic report
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-md mx-auto">
-            Enter the verification code or token printed below the QR seal on your Lablinks diagnostic report.
+            Enter the verification code or token printed below the QR seal on your DamsX diagnostic report.
           </p>
         </div>
 
-        <div className="rounded-[28px] glass p-6 sm:p-8 space-y-6 shadow-xl border border-[var(--border)] card-hover-lift">
+        <div className="rounded-[28px] glass p-6 sm:p-8 space-y-6 shadow-xl border border-[var(--border)]">
           <form onSubmit={handleVerify} className="space-y-4">
             <div className="space-y-1.5 text-left">
-              <label className="text-xs font-semibold text-[var(--text)]">
-                Report verification token
-              </label>
+              <label className="text-xs font-semibold text-[var(--text)]">Report verification token</label>
               <input
                 type="text"
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
-                placeholder="e.g. tok_fbs_948210"
+                placeholder="e.g. verify-tok-hist-fbs-3"
                 required
-                className="w-full px-4 py-3.5 rounded-full bg-[var(--bg-raised)] text-[var(--text)] text-xs sm:text-sm font-mono border border-[var(--border)] focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] outline-none"
+                className="w-full px-4 py-3.5 rounded-full bg-[var(--bg-raised)] text-[var(--text)] text-xs sm:text-sm font-mono border border-[var(--border)] focus:border-[var(--accent)] outline-none"
               />
             </div>
 
@@ -70,14 +60,24 @@ export default function GeneralVerificationPage() {
             </button>
           </form>
 
-          <div className="p-4 rounded-xl bg-[var(--bg-raised)] border border-[var(--border)] text-left text-xs space-y-2 text-[var(--text-muted)]">
-            <div className="font-semibold text-[var(--text)] flex items-center gap-1.5">
-              <span className="text-[var(--accent)]">ℹ</span>
-              <span>How report verification works</span>
+          <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-left text-[11px] space-y-2 text-[var(--text-muted)]">
+            <div className="font-semibold text-[var(--text)]">Try seeded Ed25519 verification tokens:</div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setTokenInput('verify-tok-hist-fbs-3')}
+                className="px-2.5 py-1 rounded-full bg-[var(--bg-raised)] border border-[var(--border)] hover:border-[var(--accent)] font-mono cursor-pointer"
+              >
+                verify-tok-hist-fbs-3 (Valid)
+              </button>
+              <button
+                type="button"
+                onClick={() => setTokenInput('verify-tok-hist-fbs-superseded')}
+                className="px-2.5 py-1 rounded-full bg-[var(--bg-raised)] border border-[var(--border)] hover:border-[var(--accent)] font-mono cursor-pointer"
+              >
+                ...superseded (Amended)
+              </button>
             </div>
-            <p className="text-[11px] leading-relaxed">
-              Every authentic Lablinks diagnostic report features a unique digital seal and QR code. Scanning the QR code with your phone camera or entering the code above confirms that the document was issued by a registered medical laboratory scientist and has not been altered.
-            </p>
           </div>
 
           <div className="pt-2 border-t border-[var(--border)] flex justify-between items-center text-xs">

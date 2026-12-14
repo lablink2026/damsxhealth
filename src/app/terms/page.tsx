@@ -2,8 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'Terms of Service — Lablinks',
-  description: 'Lablinks terms of service for patients and partner laboratories.'
+  title: 'Terms of Service — DamsX Health Technology',
+  description: 'DamsX terms of service for patients and partner laboratories.'
 };
 
 export default function TermsPage() {
@@ -24,15 +24,15 @@ export default function TermsPage() {
           Notice: This terms of service agreement is currently being prepared and finalized for platform onboarding.
         </div>
         <p>
-          Lablinks connects patients with independently licensed medical laboratories across Nigeria. Lablinks facilitates discovery, transparent pricing, appointment booking, and digital report delivery.
+          DamsX Health Technology connects patients with independently licensed medical laboratories. DamsX facilitates discovery, transparent pricing, appointment booking, laboratory operations, and digital report delivery.
         </p>
         <p>
           Medical diagnostic analyses, specimen processing, and clinical interpretations are executed solely by registered medical laboratory scientists at each respective partner facility.
         </p>
         <p>
           If you have questions regarding platform terms, please write to us at{' '}
-          <a href="mailto:support@lablinks.com" className="text-[var(--accent)] font-semibold hover:underline">
-            support@lablinks.com
+          <a href="mailto:support@damsxhealth.com" className="text-[var(--accent)] font-semibold hover:underline">
+            support@damsxhealth.com
           </a>.
         </p>
       </div>

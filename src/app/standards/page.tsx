@@ -2,8 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'Our Standards — Lablinks',
-  description: 'Clinical laboratory licensing and quality standards on Lablinks.'
+  title: 'Our Standards — DamsX Health Technology',
+  description: 'Clinical laboratory licensing and quality standards on DamsX.'
 };
 
 export default function StandardsPage() {
@@ -24,7 +24,7 @@ export default function StandardsPage() {
           Notice: This standard operating framework is being compiled to reflect our complete MLSCN regulatory alignment.
         </div>
         <p>
-          Every diagnostic laboratory participating on Lablinks must maintain valid registration with the Medical Laboratory Science Council of Nigeria (MLSCN).
+          Every diagnostic laboratory participating on DamsX must maintain valid registration with the Medical Laboratory Science Council of Nigeria (MLSCN) or its designated national authority.
         </p>
         <p>
           Key clinical principles enforced across all partner centres:

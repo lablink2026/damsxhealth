@@ -1,38 +1,39 @@
 import { DBClient } from './client';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export interface TenantContextOptions {
   labId?: string;
   isPlatformAdmin?: boolean;
 }
 
 /**
- * Executes a database operation within a tenant-scoped session.
- * Enforces PostgreSQL Row-Level Security (RLS) by switching to a non-superuser role (lablink_app)
- * and setting app.current_lab_id.
+ * Executes a database operation within a transaction-scoped tenant session.
+ * Enforces PostgreSQL Row-Level Security (RLS) by running SET LOCAL ROLE lablink_app
+ * and transaction-local set_config('app.current_lab_id', ..., true) on a dedicated
+ * connection so pg.Pool connections never leak tenant or role state across requests.
  */
 export async function withTenantContext<T>(
   db: DBClient,
   options: TenantContextOptions,
   operation: (scopedDb: DBClient) => Promise<T>
 ): Promise<T> {
-  const labId = options.labId ?? '';
-  const isAdmin = options.isPlatformAdmin ? 'true' : 'false';
-
-  if (options.isPlatformAdmin) {
-    await db.exec("RESET ROLE");
-    await db.exec(`SET app.is_platform_admin = 'true'`);
-  } else {
-    await db.exec("SET ROLE lablink_app");
-    await db.exec(`SET app.current_lab_id = '${labId}'`);
-    await db.exec(`SET app.is_platform_admin = 'false'`);
+  if (!options.isPlatformAdmin) {
+    if (!options.labId || !UUID_REGEX.test(options.labId)) {
+      throw new Error('Tenant context requires a valid UUID labId');
+    }
   }
 
-  try {
-    return await operation(db);
-  } finally {
-    // Reset to base session state
-    await db.exec("RESET ROLE");
-    await db.exec(`SET app.current_lab_id = ''`);
-    await db.exec(`SET app.is_platform_admin = 'false'`);
-  }
+  return db.withTransaction(async (txDb) => {
+    if (options.isPlatformAdmin) {
+      await txDb.query("SELECT set_config('app.is_platform_admin', 'true', true)");
+      await txDb.query("SELECT set_config('app.current_lab_id', '', true)");
+    } else {
+      await txDb.exec('SET LOCAL ROLE lablink_app');
+      await txDb.query("SELECT set_config('app.current_lab_id', $1, true)", [options.labId]);
+      await txDb.query("SELECT set_config('app.is_platform_admin', 'false', true)");
+    }
+
+    return await operation(txDb);
+  });
 }

@@ -2,6 +2,8 @@ export interface InitializePaymentParams {
   bookingId: string;
   reference: string;
   amountKobo: number;
+  currency?: string;
+  countryCode?: string;
   email: string;
   callbackUrl?: string;
   metadata?: Record<string, any>;

@@ -9,8 +9,8 @@
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "seed": "node --loader ts-node/esm scripts/seed.ts",
-    "eval:ai": "node --loader ts-node/esm scripts/eval-ai-safety.ts"
+    "seed": "tsx scripts/seed.ts",
+    "eval:ai": "tsx scripts/eval-ai-safety.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.2.14",

@@ -1,12 +1,54 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { ThemeToggle } from './ThemeToggle';
 import { Logo } from './Logo';
+import type { AuthUser } from '../../modules/auth/types';
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : { user: null }))
+      .then((data) => {
+        if (active) setUser(data?.user ?? null);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setUser(null);
+    setMobileMenuOpen(false);
+    router.push('/');
+    router.refresh();
+  };
+
+  const portalHref =
+    user?.role === 'platform_admin'
+      ? '/admin'
+      : user?.role === 'lab_admin' || user?.role === 'lab_staff'
+        ? `/lab/${user.memberships?.[0]?.labSlug || 'synlab-vi'}/overview`
+        : '/patient/dashboard';
+
+  const portalLabel =
+    user?.role === 'platform_admin'
+      ? 'Admin console'
+      : user?.role === 'lab_admin' || user?.role === 'lab_staff'
+        ? 'Lab console'
+        : 'My health';
 
   return (
     <header className="fixed top-2 sm:top-5 left-0 right-0 z-50 px-2 sm:px-6">
@@ -16,28 +58,16 @@ export function Navbar() {
 
         {/* Centre Navigation Links (Desktop) */}
         <nav className="hidden lg:flex items-center gap-7 text-[14px] text-[var(--text-muted)] font-medium">
-          <Link
-            href="/search"
-            className="hover:text-[var(--text)] transition-colors py-1"
-          >
+          <Link href="/search" className="hover:text-[var(--text)] transition-colors py-1">
             Find a lab
           </Link>
-          <Link
-            href="/#catalog"
-            className="hover:text-[var(--text)] transition-colors py-1"
-          >
+          <Link href="/#catalog" className="hover:text-[var(--text)] transition-colors py-1">
             Test prices
           </Link>
-          <Link
-            href="/#how-it-works"
-            className="hover:text-[var(--text)] transition-colors py-1"
-          >
-            How it works
+          <Link href="/verify" className="hover:text-[var(--text)] transition-colors py-1">
+            Verify report
           </Link>
-          <Link
-            href="/#faqs"
-            className="hover:text-[var(--text)] transition-colors py-1"
-          >
+          <Link href="/#faqs" className="hover:text-[var(--text)] transition-colors py-1">
             FAQs
           </Link>
         </nav>
@@ -51,14 +81,32 @@ export function Navbar() {
             For labs
           </Link>
 
-          <Link
-            href="/login"
-            className="hidden sm:inline-flex text-[13px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] px-2 py-2 transition-colors"
-          >
-            Sign in
-          </Link>
+          {user ? (
+            <>
+              <Link
+                href={portalHref}
+                className="hidden sm:inline-flex text-[13px] font-semibold text-[var(--accent)] hover:underline px-2 py-2 transition-colors"
+              >
+                {portalLabel}
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="hidden sm:inline-flex text-[12px] font-medium text-[var(--text-muted)] hover:text-[var(--text)] px-2 py-1.5 cursor-pointer"
+              >
+                Sign out
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className="hidden sm:inline-flex text-[13px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] px-2 py-2 transition-colors"
+            >
+              Sign in
+            </Link>
+          )}
 
-          {/* Primary pill button: Book a test (visible on desktop and mobile) */}
+          {/* Primary pill button: Book a test */}
           <Link
             href="/book"
             className="btn-primary-pill px-3 sm:px-4 py-1.5 sm:py-2.5 text-[11px] sm:text-[13px] font-bold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer text-white shadow-sm flex-shrink-0"
@@ -119,11 +167,11 @@ export function Navbar() {
               Test prices
             </Link>
             <Link
-              href="/#how-it-works"
+              href="/verify"
               onClick={() => setMobileMenuOpen(false)}
               className="block p-2.5 text-sm font-semibold text-[var(--text)] rounded-xl hover:bg-[var(--surface)]"
             >
-              How it works
+              Verify report
             </Link>
             <Link
               href="/#faqs"
@@ -139,13 +187,42 @@ export function Navbar() {
             >
               For labs
             </Link>
-            <Link
-              href="/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block p-2.5 text-sm font-semibold text-[var(--text)] rounded-xl hover:bg-[var(--surface)] border-t border-[var(--border)] mt-2 pt-2"
-            >
-              Sign in
-            </Link>
+
+            {user ? (
+              <div className="border-t border-[var(--border)] mt-2 pt-2 space-y-1">
+                <Link
+                  href={portalHref}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block p-2.5 text-sm font-bold text-[var(--accent)] rounded-xl hover:bg-[var(--surface)]"
+                >
+                  {portalLabel} ({user.fullName})
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full text-left p-2.5 text-sm font-semibold text-[var(--text-muted)] rounded-xl hover:bg-[var(--surface)] cursor-pointer"
+                >
+                  Sign out
+                </button>
+              </div>
+            ) : (
+              <div className="border-t border-[var(--border)] mt-2 pt-2 space-y-1">
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block p-2.5 text-sm font-semibold text-[var(--text)] rounded-xl hover:bg-[var(--surface)]"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block p-2.5 text-sm font-semibold text-[var(--accent)] rounded-xl hover:bg-[var(--surface)]"
+                >
+                  Create patient account
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       )}

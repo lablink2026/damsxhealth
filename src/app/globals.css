@@ -231,10 +231,7 @@ input:focus, select:focus, textarea:focus {
   opacity: 1;
 }
 
-/* Input Focus */
-input:focus, select:focus, textarea:focus {
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
-}
+/* Custom focus ring handled above with brand accent */
 
 /* Keyframe Animations */
 @keyframes float-slow {

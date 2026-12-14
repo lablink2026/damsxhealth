@@ -1,108 +1,205 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AccentHeading } from '../../shared/components/AccentHeading';
 
-export default function BookingPage() {
-  const [collectionType, setCollectionType] = useState<'walk_in' | 'home_collection'>('walk_in');
-  const [selectedLab, setSelectedLab] = useState('apex-vi');
-  const [scheduledDate, setScheduledDate] = useState('2026-11-15');
-  const [scheduledSlot, setScheduledSlot] = useState('08:00 - 09:00 AM');
-  const [patientName, setPatientName] = useState('');
-  const [patientPhone, setPatientPhone] = useState('');
-  const [patientAge, setPatientAge] = useState('');
+function BookingPageContent() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const initialLab = params.get('lab') || '';
+  const initialTest = params.get('test')?.toUpperCase() || '';
+  const initialCollection = params.get('collection') === 'home_collection' ? 'home_collection' : 'walk_in';
+  const confirmedRef = params.get('confirmed_ref') || '';
+  const paymentRef = params.get('payment_ref') || '';
+
+  const [authUser, setAuthUser] = useState<any>(null);
+  const [labs, setLabs] = useState<any[]>([]);
+  const [selectedLabSlug, setSelectedLabSlug] = useState(initialLab);
+  const [labTests, setLabTests] = useState<any[]>([]);
+  const [selectedTestCodes, setSelectedTestCodes] = useState<string[]>(initialTest ? [initialTest] : []);
+  const [collectionType, setCollectionType] = useState<'walk_in' | 'home_collection'>(initialCollection);
+  const [scheduledDate, setScheduledDate] = useState(() => {
+    const d = new Date(Date.now() + 86400000);
+    return d.toISOString().slice(0, 10);
+  });
+  const [scheduledSlot, setScheduledSlot] = useState('08:30 - 09:30 AM');
   const [address, setAddress] = useState('');
   const [paymentOption, setPaymentOption] = useState<'paystack' | 'pay_at_lab'>('paystack');
-  const [confirmedBooking, setConfirmedBooking] = useState<any>(null);
 
-  const testFeeKobo = 220000; // ₦2,200
-  const homeFeeKobo = 400000; // ₦4,000
-  const activeFeeKobo = collectionType === 'home_collection' ? testFeeKobo + homeFeeKobo : testFeeKobo;
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmedBooking, setConfirmedBooking] = useState<any>(
+    confirmedRef ? { reference: confirmedRef, paymentStatus: 'Payment verified online' } : null
+  );
 
-  const labsMap: Record<string, string> = {
-    'apex-vi': 'Apex Clinical Diagnostics VI',
-    'metro-yaba': 'Metro Diagnostic Centre Yaba',
-    'echo-ikeja': 'Echo Health Diagnostics Ikeja',
-    'fcd-garki': 'Federal Capital Diagnostics Garki'
+  // Verify Paystack callback payment_ref if returned from gateway
+  useEffect(() => {
+    if (!paymentRef) return;
+    fetch('/api/payments/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reference: paymentRef })
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.verified) {
+          setConfirmedBooking({
+            reference: data.bookingReference || paymentRef,
+            totalNgn: data.amountKobo ? `₦${(data.amountKobo / 100).toLocaleString()}` : undefined,
+            paymentStatus: 'Paid & verified online'
+          });
+        }
+      })
+      .catch(() => {});
+  }, [paymentRef]);
+
+  // Load authenticated user and verified labs
+  useEffect(() => {
+    Promise.all([
+      fetch('/api/auth/me', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : { user: null })),
+      fetch('/api/marketplace/labs').then((r) => r.json())
+    ])
+      .then(([meData, labsData]) => {
+        setAuthUser(meData?.user ?? null);
+        const list = labsData?.labs || [];
+        setLabs(list);
+        if (list.length > 0) {
+          const matched = list.find((l: any) => l.slug === initialLab);
+          setSelectedLabSlug(matched ? matched.slug : list[0].slug);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, [initialLab]);
+
+  // Load test catalog whenever selectedLabSlug changes
+  useEffect(() => {
+    if (!selectedLabSlug) return;
+    fetch(`/api/marketplace/labs/${encodeURIComponent(selectedLabSlug)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        const tests = body?.tests || [];
+        setLabTests(tests);
+        if (tests.length > 0 && selectedTestCodes.length === 0) {
+          const fbs = tests.find((t: any) => t.code === 'FBS');
+          setSelectedTestCodes([fbs ? fbs.code : tests[0].code]);
+        }
+      });
+  }, [selectedLabSlug]);
+
+  const activeLab = labs.find((l) => l.slug === selectedLabSlug);
+  const selectedTestObjects = labTests.filter((t) => selectedTestCodes.includes(t.code));
+  const subtotalKobo = selectedTestObjects.reduce((sum, t) => sum + Number(t.priceKobo || 0), 0);
+  const homeFeeKobo =
+    collectionType === 'home_collection' && activeLab?.homeCollectionEnabled
+      ? Number(activeLab.homeCollectionFeeKobo || 0)
+      : 0;
+  const totalKobo = subtotalKobo + homeFeeKobo;
+
+  const toggleTestCode = (code: string) => {
+    setSelectedTestCodes((prev) =>
+      prev.includes(code) ? (prev.length > 1 ? prev.filter((c) => c !== code) : prev) : [...prev, code]
+    );
   };
 
-  const handleBooking = (e: React.FormEvent) => {
+  const handleBooking = async (e: React.FormEvent) => {
     e.preventDefault();
-    const reference = 'LL-202611-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-    setConfirmedBooking({
-      reference,
-      labName: labsMap[selectedLab] || 'Apex Clinical Diagnostics VI',
-      collectionType,
-      scheduledDate,
-      scheduledSlot,
-      patientName: patientName.trim() || 'Guest Patient',
-      patientPhone: patientPhone.trim() || 'Not specified',
-      totalNgn: '₦' + (activeFeeKobo / 100).toLocaleString(),
-      paymentStatus: paymentOption === 'paystack' ? 'Paid online via Paystack' : 'Pay at laboratory reception'
-    });
+    if (!authUser) {
+      router.push(`/login?next=${encodeURIComponent(`/book?lab=${selectedLabSlug}&collection=${collectionType}`)}`);
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          labSlug: selectedLabSlug,
+          testCodes: selectedTestCodes,
+          collectionType,
+          scheduledDate,
+          scheduledSlot,
+          collectionAddress: collectionType === 'home_collection' ? address : undefined,
+          collectionLga: activeLab?.lga,
+          paymentOption
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Booking failed');
+      }
+
+      if (data.authorizationUrl) {
+        window.location.href = data.authorizationUrl;
+        return;
+      }
+
+      setConfirmedBooking({
+        reference: data.booking.reference,
+        labName: data.booking.labName,
+        collectionType: data.booking.collectionType,
+        scheduledDate: data.booking.scheduledDate,
+        scheduledSlot: data.booking.scheduledSlot,
+        patientName: authUser.fullName,
+        totalNgn: `₦${(data.booking.totalKobo / 100).toLocaleString()}`,
+        paymentStatus: 'Pay at laboratory reception'
+      });
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (confirmedBooking) {
     return (
       <div className="max-w-xl mx-auto px-4 pt-32 sm:pt-40 pb-24 space-y-6">
-        <div className="rounded-[28px] glass p-6 sm:p-10 shadow-2xl text-center space-y-6 border border-[var(--border)] card-hover-lift shimmer-sheen">
-          <div className="w-16 h-16 rounded-full glass border border-[var(--accent)] text-[var(--accent)] text-2xl font-black flex items-center justify-center mx-auto shadow-md">
+        <div className="rounded-[28px] glass p-6 sm:p-10 shadow-2xl text-center space-y-6 border border-[var(--border)]">
+          <div className="w-16 h-16 rounded-full glass border border-[var(--accent)] text-[var(--accent)] flex items-center justify-center mx-auto shadow-md">
             <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
           </div>
-
           <div className="space-y-1">
             <span className="eyebrow-label text-[var(--accent)]">Order confirmed</span>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">
-              Appointment reserved
-            </h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)]">Appointment reserved</h1>
             <p className="text-xs font-mono text-[var(--text-muted)]">
               Reference: <span className="font-bold text-[var(--accent)]">{confirmedBooking.reference}</span>
             </p>
           </div>
-
-          {/* Confirmation Slip */}
-          <div className="p-5 sm:p-6 rounded-[20px] bg-[var(--bg-raised)] border border-[var(--border)] text-left text-xs space-y-3 font-mono shadow-inner">
+          <div className="p-5 rounded-[20px] bg-[var(--bg-raised)] border border-[var(--border)] text-left text-xs space-y-2.5 font-mono">
+            {confirmedBooking.labName && (
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Facility:</span>
+                <span className="font-bold text-[var(--text)]">{confirmedBooking.labName}</span>
+              </div>
+            )}
+            {confirmedBooking.scheduledDate && (
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Schedule:</span>
+                <span className="text-[var(--text)]">
+                  {confirmedBooking.scheduledDate} ({confirmedBooking.scheduledSlot})
+                </span>
+              </div>
+            )}
             <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">Diagnostic facility:</span>
-              <span className="font-bold text-[var(--text)]">{confirmedBooking.labName}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">Patient name:</span>
-              <span className="font-bold text-[var(--text)]">{confirmedBooking.patientName}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">Contact phone:</span>
-              <span className="text-[var(--text)]">{confirmedBooking.patientPhone}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">Collection mode:</span>
-              <span className="text-[var(--accent)] font-bold capitalize">
-                {confirmedBooking.collectionType.replace('_', ' ')}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">Schedule slot:</span>
-              <span className="text-[var(--text)]">{confirmedBooking.scheduledDate} ({confirmedBooking.scheduledSlot})</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">Billing method:</span>
+              <span className="text-[var(--text-muted)]">Payment:</span>
               <span className="font-bold text-[var(--gold)]">{confirmedBooking.paymentStatus}</span>
             </div>
-            <div className="pt-2 border-t border-[var(--border)] flex justify-between text-sm">
-              <span className="text-[var(--text-muted)] font-sans font-semibold">Total settled:</span>
-              <span className="font-bold text-[var(--text)]">{confirmedBooking.totalNgn}</span>
-            </div>
+            {confirmedBooking.totalNgn && (
+              <div className="pt-2 border-t border-[var(--border)] flex justify-between text-sm font-sans">
+                <span className="font-semibold text-[var(--text-muted)]">Total:</span>
+                <span className="font-bold text-[var(--text)]">{confirmedBooking.totalNgn}</span>
+              </div>
+            )}
           </div>
-
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
-            <Link
-              href="/patient/dashboard"
-              className="flex-1 btn-primary-pill text-center py-3 text-xs font-bold"
-            >
-              Go to patient dashboard
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Link href="/patient/dashboard" className="flex-1 btn-primary-pill text-center py-3 text-xs font-bold text-white">
+              Go to my health portal
             </Link>
             <button
               onClick={() => setConfirmedBooking(null)}
@@ -120,97 +217,129 @@ export default function BookingPage() {
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-28 sm:pt-40 pb-24 space-y-10">
       <div className="text-center space-y-2 max-w-xl mx-auto">
         <span className="eyebrow-label text-[var(--accent)]">Appointment scheduling</span>
-        <AccentHeading
-          plainText="Schedule your"
-          accentText="laboratory test."
-          size="section"
-          tag="h1"
-          align="center"
-        />
+        <AccentHeading plainText="Schedule your" accentText="laboratory test." size="section" tag="h1" align="center" />
         <p className="text-xs sm:text-sm text-[var(--text-muted)]">
-          Choose a verified facility and select walk-in or doorstep phlebotomy dispatch.
+          Select an accredited facility, choose one or more tests, and confirm walk-in or home collection.
         </p>
       </div>
 
+      {!loading && !authUser && (
+        <div className="max-w-2xl mx-auto p-4 rounded-2xl bg-[var(--surface)] border border-[var(--accent)]/30 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <span className="text-[var(--text)]">
+            Sign in with your patient account to link results directly to your private medical portal.
+          </span>
+          <div className="flex gap-2 flex-shrink-0">
+            <Link
+              href={`/login?next=${encodeURIComponent('/book')}`}
+              className="btn-primary-pill px-4 py-2 font-bold text-white"
+            >
+              Sign in
+            </Link>
+            <Link href="/register?next=/book" className="btn-secondary-pill px-4 py-2 font-semibold">
+              Register
+            </Link>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Form (7 Cols) */}
         <form onSubmit={handleBooking} className="lg:col-span-7 space-y-6">
-          {/* Collection Mode Selection */}
+          {error && (
+            <div className="p-4 rounded-2xl bg-red-500/10 border border-[var(--critical)] text-[var(--critical)] text-xs font-medium">
+              {error}
+            </div>
+          )}
+
+          {/* Collection Mode */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
               onClick={() => setCollectionType('walk_in')}
-              className={`p-4 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between ${
+              className={`p-4 rounded-2xl border text-left transition cursor-pointer ${
                 collectionType === 'walk_in'
                   ? 'bg-[var(--bg-raised)] border-[var(--accent)] shadow-md'
-                  : 'glass border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--accent)]/50'
+                  : 'glass border-[var(--border)] text-[var(--text-muted)]'
               }`}
             >
-              <div className="flex items-center justify-between pb-2">
-                <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5">
-                  <svg className="w-4 h-4 text-[var(--accent)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                  </svg>
-                  Walk-in visit
-                </span>
-                <span className={`w-3 h-3 rounded-full border ${collectionType === 'walk_in' ? 'bg-[var(--accent)] border-[var(--accent)]' : 'border-[var(--border)]'}`} />
-              </div>
-              <div className="text-[11px] text-[var(--text-muted)]">Visit the laboratory reception during scheduled fasting window</div>
-              <div className="pt-2 text-sm font-serif italic font-bold text-[var(--text)]">₦2,200</div>
+              <div className="font-bold text-xs text-[var(--text)]">Walk-in visit</div>
+              <div className="text-[11px] text-[var(--text-muted)] mt-1">Visit the lab reception during your slot</div>
+              <div className="pt-2 text-sm font-serif italic font-bold text-[var(--text)]">No pickup fee</div>
             </button>
 
             <button
               type="button"
+              disabled={!activeLab?.homeCollectionEnabled}
               onClick={() => setCollectionType('home_collection')}
-              className={`p-4 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between ${
+              className={`p-4 rounded-2xl border text-left transition cursor-pointer disabled:opacity-50 ${
                 collectionType === 'home_collection'
                   ? 'bg-[var(--bg-raised)] border-[var(--accent)] shadow-md'
-                  : 'glass border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--accent)]/50'
+                  : 'glass border-[var(--border)] text-[var(--text-muted)]'
               }`}
             >
-              <div className="flex items-center justify-between pb-2">
-                <span className="text-xs font-bold text-[var(--text)] flex items-center gap-1.5">
-                  <svg className="w-4 h-4 text-[var(--accent)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                  </svg>
-                  Home collection (+₦4,000)
-                </span>
-                <span className={`w-3 h-3 rounded-full border ${collectionType === 'home_collection' ? 'bg-[var(--accent)] border-[var(--accent)]' : 'border-[var(--border)]'}`} />
+              <div className="font-bold text-xs text-[var(--text)]">Home collection</div>
+              <div className="text-[11px] text-[var(--text-muted)] mt-1">Phlebotomist dispatched with cold-chain kit</div>
+              <div className="pt-2 text-sm font-serif italic font-bold text-[var(--accent)]">
+                +₦{((activeLab?.homeCollectionFeeKobo || 0) / 100).toLocaleString()}
               </div>
-              <div className="text-[11px] text-[var(--text-muted)]">Phlebotomist from chosen lab dispatched with cold-chain sample kit</div>
-              <div className="pt-2 text-sm font-serif italic font-bold text-[var(--text)]">₦6,200</div>
             </button>
           </div>
 
-          <div className="rounded-[28px] glass p-6 sm:p-8 space-y-5 border border-[var(--border)] card-hover-lift shadow-xl">
-            {/* Facility Choice */}
+          <div className="rounded-[28px] glass p-6 sm:p-8 space-y-5 border border-[var(--border)] shadow-xl">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[var(--text)]">Select licensed facility</label>
+              <label className="text-xs font-semibold text-[var(--text)]">Select verified facility</label>
               <select
-                value={selectedLab}
-                onChange={(e) => setSelectedLab(e.target.value)}
-                className="w-full px-4 py-3 rounded-full bg-[var(--bg-raised)] text-[var(--text)] text-xs sm:text-sm border border-[var(--border)] focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] outline-none font-medium cursor-pointer"
+                value={selectedLabSlug}
+                onChange={(e) => setSelectedLabSlug(e.target.value)}
+                className="w-full px-4 py-3 rounded-full bg-[var(--bg-raised)] text-[var(--text)] text-xs sm:text-sm border border-[var(--border)] outline-none font-medium"
               >
-                <option value="apex-vi">Apex Clinical Diagnostics VI (Victoria Island, Lagos)</option>
-                <option value="metro-yaba">Metro Diagnostic Centre Yaba (Herbert Macaulay, Lagos)</option>
-                <option value="echo-ikeja">Echo Health Diagnostics Ikeja (Allen Avenue, Ikeja)</option>
-                <option value="fcd-garki">Federal Capital Diagnostics Garki (Area 11, Garki, Abuja)</option>
+                {labs.map((l) => (
+                  <option key={l.id} value={l.slug}>
+                    {l.name} ({l.lga}, {l.state})
+                  </option>
+                ))}
               </select>
             </div>
 
-            {/* Test Selection */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[var(--text)]">Diagnostic test</label>
-              <div className="p-3.5 rounded-2xl bg-[var(--bg-raised)] border border-[var(--border)] flex items-center justify-between shadow-inner">
-                <div>
-                  <div className="font-bold text-xs text-[var(--text)]">Fasting blood sugar (FBS)</div>
-                  <div className="text-[11px] text-[var(--text-muted)] font-mono">Fluoride plasma · 8-12h overnight fast</div>
-                </div>
-                <div className="font-serif italic text-base text-[var(--text)] font-semibold">₦2,200</div>
+            {/* Select one or more real tests */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold text-[var(--text)]">
+                Select diagnostic tests ({selectedTestCodes.length} selected)
+              </label>
+              <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
+                {labTests.map((t) => {
+                  const checked = selectedTestCodes.includes(t.code);
+                  return (
+                    <label
+                      key={t.id}
+                      className={`p-3 rounded-xl border flex items-center justify-between gap-2 cursor-pointer text-xs transition ${
+                        checked
+                          ? 'bg-[var(--accent)]/10 border-[var(--accent)]'
+                          : 'bg-[var(--bg-raised)] border-[var(--border)]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleTestCode(t.code)}
+                          className="accent-[var(--accent)]"
+                        />
+                        <div>
+                          <div className="font-bold text-[var(--text)]">{t.name}</div>
+                          <div className="text-[10px] text-[var(--text-muted)] font-mono">
+                            {t.code} · {t.sampleType} · {t.turnaroundHours}h
+                          </div>
+                        </div>
+                      </div>
+                      <div className="font-serif italic text-sm font-bold text-[var(--text)]">
+                        ₦{(t.priceKobo / 100).toLocaleString()}
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Date & Time Slot */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-[var(--text)]">Appointment date</label>
@@ -218,7 +347,8 @@ export default function BookingPage() {
                   type="date"
                   value={scheduledDate}
                   onChange={(e) => setScheduledDate(e.target.value)}
-                  className="w-full px-4 py-3 rounded-full bg-[var(--bg-raised)] text-[var(--text)] text-xs sm:text-sm border border-[var(--border)] focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] outline-none cursor-pointer"
+                  required
+                  className="w-full px-4 py-3 rounded-full bg-[var(--bg-raised)] text-[var(--text)] text-xs sm:text-sm border border-[var(--border)] outline-none"
                 />
               </div>
               <div className="space-y-1.5">
@@ -226,7 +356,7 @@ export default function BookingPage() {
                 <select
                   value={scheduledSlot}
                   onChange={(e) => setScheduledSlot(e.target.value)}
-                  className="w-full px-4 py-3 rounded-full bg-[var(--bg-raised)] text-[var(--text)] text-xs sm:text-sm border border-[var(--border)] focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] outline-none font-medium cursor-pointer"
+                  className="w-full px-4 py-3 rounded-full bg-[var(--bg-raised)] text-[var(--text)] text-xs sm:text-sm border border-[var(--border)] outline-none"
                 >
                   <option value="07:30 - 08:30 AM">07:30 - 08:30 AM (Fasting window)</option>
                   <option value="08:30 - 09:30 AM">08:30 - 09:30 AM</option>
@@ -236,177 +366,103 @@ export default function BookingPage() {
               </div>
             </div>
 
-            {/* Patient Information Inputs */}
-            <div className="space-y-3 pt-1">
-              <label className="text-xs font-semibold text-[var(--text)]">Patient information</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <input
-                    type="text"
-                    value={patientName}
-                    onChange={(e) => setPatientName(e.target.value)}
-                    placeholder="Full legal name"
-                    required
-                    className="w-full px-4 py-3 rounded-full bg-[var(--bg-raised)] text-[var(--text)] text-xs sm:text-sm border border-[var(--border)] focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] outline-none"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <input
-                    type="tel"
-                    value={patientPhone}
-                    onChange={(e) => setPatientPhone(e.target.value)}
-                    placeholder="Mobile phone (+234...)"
-                    required
-                    className="w-full px-4 py-3 rounded-full bg-[var(--bg-raised)] text-[var(--text)] text-xs sm:text-sm border border-[var(--border)] focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Address if home collection */}
             {collectionType === 'home_collection' && (
-              <div className="space-y-1.5 pt-1 animate-in fade-in duration-150">
-                <label className="text-xs font-semibold text-[var(--text)]">Sample collection address</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-[var(--text)]">Home collection street address *</label>
                 <input
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Street address, building, landmarks"
+                  placeholder="Street address, estate, landmarks"
                   required
-                  className="w-full px-4 py-3 rounded-full bg-[var(--bg-raised)] text-[var(--text)] text-xs sm:text-sm border border-[var(--border)] focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] outline-none"
+                  className="w-full px-4 py-3 rounded-full bg-[var(--bg-raised)] text-[var(--text)] text-xs sm:text-sm border border-[var(--border)] outline-none"
                 />
               </div>
             )}
 
-            {/* Payment Method */}
-            <div className="space-y-2 pt-2">
+            <div className="space-y-2 pt-1">
               <label className="text-xs font-semibold text-[var(--text)]">Payment method</label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setPaymentOption('paystack')}
-                  className={`p-3.5 rounded-2xl border text-left text-xs flex items-center justify-between cursor-pointer transition ${
+                  className={`p-3.5 rounded-2xl border text-left text-xs cursor-pointer ${
                     paymentOption === 'paystack'
-                      ? 'bg-[var(--bg-raised)] border-[var(--accent)] text-[var(--text)] shadow-sm'
-                      : 'glass border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--accent)]/50'
+                      ? 'bg-[var(--bg-raised)] border-[var(--accent)]'
+                      : 'glass border-[var(--border)] text-[var(--text-muted)]'
                   }`}
                 >
-                  <div>
-                    <div className="font-bold">Paystack (Instant)</div>
-                    <div className="text-[11px] text-[var(--text-muted)]">Cards, USSD, bank transfer</div>
-                  </div>
-                  <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent)]"></span>
+                  <div className="font-bold text-[var(--text)]">Paystack (Online)</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">Cards, bank transfer, USSD</div>
                 </button>
-
                 <button
                   type="button"
                   onClick={() => setPaymentOption('pay_at_lab')}
-                  className={`p-3.5 rounded-2xl border text-left text-xs flex items-center justify-between cursor-pointer transition ${
+                  className={`p-3.5 rounded-2xl border text-left text-xs cursor-pointer ${
                     paymentOption === 'pay_at_lab'
-                      ? 'bg-[var(--bg-raised)] border-[var(--accent)] text-[var(--text)] shadow-sm'
-                      : 'glass border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--accent)]/50'
+                      ? 'bg-[var(--bg-raised)] border-[var(--accent)]'
+                      : 'glass border-[var(--border)] text-[var(--text-muted)]'
                   }`}
                 >
-                  <div>
-                    <div className="font-bold">Pay at reception</div>
-                    <div className="text-[11px] text-[var(--text-muted)]">Cash or POS on arrival</div>
-                  </div>
-                  <span className="w-2.5 h-2.5 rounded-full border border-[var(--border)]"></span>
+                  <div className="font-bold text-[var(--text)]">Pay at reception</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">Cash or POS upon arrival</div>
                 </button>
               </div>
             </div>
 
             <button
               type="submit"
-              className="w-full btn-primary-pill py-3.5 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 mt-4 cursor-pointer"
+              disabled={submitting || selectedTestCodes.length === 0}
+              className="w-full btn-primary-pill py-3.5 text-xs sm:text-sm font-bold text-white cursor-pointer disabled:opacity-50"
             >
-              <span>Confirm and reserve appointment</span>
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-              </svg>
+              {submitting
+                ? 'Creating reservation...'
+                : authUser
+                  ? 'Confirm booking & proceed →'
+                  : 'Sign in to complete booking →'}
             </button>
           </div>
         </form>
 
-        {/* Right Summary Card (5 Cols) */}
-        <div className="lg:col-span-5 space-y-6">
-          <div className="rounded-[28px] glass p-6 sm:p-8 space-y-6 shadow-xl border border-[var(--border)] card-hover-lift">
+        {/* Right Summary Card */}
+        <div className="lg:col-span-5">
+          <div className="rounded-[28px] glass p-6 sm:p-8 space-y-5 shadow-xl border border-[var(--border)]">
             <div className="space-y-1">
-              <span className="eyebrow-label text-[var(--accent)]">Fee comparison</span>
-              <h2 className="text-xl font-bold text-[var(--text)]">Side-by-side pricing</h2>
+              <span className="eyebrow-label text-[var(--accent)]">Authoritative Summary</span>
+              <h2 className="text-xl font-bold text-[var(--text)]">Price breakdown</h2>
             </div>
 
-            {/* Side-by-side Total Box */}
-            <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-[var(--bg-raised)] border border-[var(--border)]">
-              <div className={`p-3 rounded-xl border text-center transition ${collectionType === 'walk_in' ? 'border-[var(--accent)] bg-[var(--accent)]/10' : 'border-transparent'}`}>
-                <div className="text-[11px] text-[var(--text-muted)] font-semibold">Walk-in visit</div>
-                <div className="text-lg font-serif italic font-bold text-[var(--text)] pt-1">₦2,200</div>
-                <div className="text-[10px] text-[var(--accent)] mt-0.5">Test fee only</div>
-              </div>
-              <div className={`p-3 rounded-xl border text-center transition ${collectionType === 'home_collection' ? 'border-[var(--accent)] bg-[var(--accent)]/10' : 'border-transparent'}`}>
-                <div className="text-[11px] text-[var(--text-muted)] font-semibold">Home visit</div>
-                <div className="text-lg font-serif italic font-bold text-[var(--text)] pt-1">₦6,200</div>
-                <div className="text-[10px] text-[var(--accent)] mt-0.5">Test + Phlebotomy</div>
-              </div>
-            </div>
-
-            <div className="p-4 sm:p-5 rounded-[20px] bg-[var(--bg-raised)] border border-[var(--border)] space-y-3 font-mono text-xs shadow-inner">
+            <div className="p-4 sm:p-5 rounded-[20px] bg-[var(--bg-raised)] border border-[var(--border)] space-y-2.5 font-mono text-xs">
+              {selectedTestObjects.map((t) => (
+                <div key={t.id} className="flex justify-between gap-2">
+                  <span className="text-[var(--text-muted)]">{t.name}</span>
+                  <span className="font-bold text-[var(--text)]">₦{(t.priceKobo / 100).toLocaleString()}</span>
+                </div>
+              ))}
               <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">Fasting blood sugar (FBS)</span>
-                <span className="font-bold text-[var(--text)]">₦2,200</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">Home phlebotomist visit</span>
+                <span className="text-[var(--text-muted)]">Home phlebotomy visit</span>
                 <span className="font-bold text-[var(--text)]">
-                  {collectionType === 'home_collection' ? '₦4,000' : '₦0 (Walk-in)'}
+                  {collectionType === 'home_collection' ? `₦${(homeFeeKobo / 100).toLocaleString()}` : '₦0 (Walk-in)'}
                 </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">Cold-chain specimen kit</span>
-                <span className="text-[var(--accent)] font-semibold">Included</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-muted)]">Tamper-evident QR seal</span>
-                <span className="text-[var(--gold)] font-semibold">Included</span>
               </div>
               <div className="pt-3 border-t border-[var(--border)] flex justify-between items-baseline font-sans">
-                <span className="text-sm font-bold text-[var(--text)]">Selected total</span>
+                <span className="text-sm font-bold text-[var(--text)]">Total due</span>
                 <span className="text-3xl font-serif italic text-[var(--text)]">
-                  ₦{(activeFeeKobo / 100).toLocaleString()}
+                  ₦{(totalKobo / 100).toLocaleString()}
                 </span>
-              </div>
-            </div>
-
-            {/* Cold chain & assurance badges */}
-            <div className="space-y-2.5 text-xs text-[var(--text-muted)] pt-1">
-              <div className="flex items-center gap-2">
-                <svg className="w-4 h-4 text-[var(--accent)] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-                <span>Temperature-controlled ice-pack cold-chain kit</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <svg className="w-4 h-4 text-[var(--accent)] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-                <span>Barcoded sample tracking</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <svg className="w-4 h-4 text-[var(--accent)] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-                <span>Phlebotomists from your chosen licensed laboratory</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <svg className="w-4 h-4 text-[var(--gold)] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-                <span>See the full price before you pay</span>
               </div>
             </div>
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function BookingPage() {
+  return (
+    <Suspense fallback={<div className="max-w-[1200px] mx-auto px-4 pt-36 text-xs text-[var(--text-muted)]">Loading booking engine...</div>}>
+      <BookingPageContent />
+    </Suspense>
   );
 }

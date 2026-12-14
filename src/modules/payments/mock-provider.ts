@@ -13,7 +13,7 @@ export class MockPaymentProvider implements PaymentProvider {
       success: true,
       reference: params.reference,
       amountKobo: params.amountKobo,
-      currency: 'NGN',
+      currency: params.currency || 'NGN',
       status: 'successful',
       channel: 'card',
       paidAt: new Date().toISOString()

@@ -12,9 +12,9 @@ export function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-10">
           {/* Brand info */}
           <div className="sm:col-span-2 lg:col-span-2 space-y-4">
-            <Logo />
+            <Logo size="footer" />
             <p className="text-[13px] text-[var(--text-muted)] leading-relaxed max-w-sm pt-2">
-              Lablinks makes it easier to find licensed labs across Nigeria, know your test prices upfront, and get your samples collected and results delivered safely.
+              DamsX Health Technology makes it easier to find licensed labs across Nigeria, compare transparent test prices upfront, and power laboratory operations with verifiable digital reports.
             </p>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-raised)] border border-[var(--border)] text-[11px] text-[var(--text)]">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
@@ -97,8 +97,8 @@ export function Footer() {
             <h4 className="eyebrow-label text-[var(--text)]">Contact &amp; Hubs</h4>
             <ul className="space-y-2 text-[13px]">
               <li>
-                <a href="mailto:support@lablinks.com" className="hover:text-[var(--text)] transition-colors font-medium text-[var(--text)]">
-                  support@lablinks.com
+                <a href="mailto:support@damsxhealth.com" className="hover:text-[var(--text)] transition-colors font-medium text-[var(--text)]">
+                  support@damsxhealth.com
                 </a>
               </li>
               <li>
@@ -119,7 +119,7 @@ export function Footer() {
 
         {/* Bottom row: Privacy, Terms & Standards */}
         <div className="pt-8 border-t border-[var(--border)] flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-[var(--text-muted)] text-center sm:text-left">
-          <div>© {new Date().getFullYear()} Lablinks. All rights reserved.</div>
+          <div>© {new Date().getFullYear()} DamsX Health Technology. All rights reserved.</div>
           <div className="flex flex-wrap justify-center sm:justify-end gap-4 sm:gap-6">
             <Link href="/privacy" className="hover:text-[var(--text)] transition-colors">
               Privacy

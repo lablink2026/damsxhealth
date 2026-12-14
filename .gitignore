@@ -26,6 +26,10 @@ yarn-error.log*
 .env*.local
 .env
 
+# database & private vault local data
+.pglite-data/
+.storage-vault/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

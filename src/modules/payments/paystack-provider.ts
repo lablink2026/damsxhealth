@@ -19,6 +19,7 @@ export class PaystackProvider implements PaymentProvider {
       body: JSON.stringify({
         email: params.email,
         amount: params.amountKobo,
+        currency: params.currency || 'NGN',
         reference: params.reference,
         callback_url: params.callbackUrl,
         metadata: params.metadata
@@ -26,8 +27,8 @@ export class PaystackProvider implements PaymentProvider {
     });
 
     const data = await res.json();
-    if (!data.status) {
-      throw new Error(`Paystack initialization failed: ${data.message}`);
+    if (!res.ok || !data.status) {
+      throw new Error(`Paystack initialization failed: ${data.message || res.statusText}`);
     }
 
     return {
@@ -46,7 +47,7 @@ export class PaystackProvider implements PaymentProvider {
     });
 
     const data = await res.json();
-    if (!data.status) {
+    if (!res.ok || !data.status) {
       return {
         success: false,
         reference,
@@ -61,18 +62,23 @@ export class PaystackProvider implements PaymentProvider {
       success: data.data.status === 'success',
       reference: data.data.reference,
       amountKobo: data.data.amount,
-      currency: data.data.currency,
+      currency: data.data.currency || 'NGN',
       status: data.data.status === 'success' ? 'successful' : 'failed',
-      channel: data.data.channel,
+      channel: data.data.channel || 'paystack',
       paidAt: data.data.paid_at
     };
   }
 
   verifyWebhookSignature(rawBody: string, signature: string): boolean {
+    if (!this.secretKey || !signature) return false;
     const hash = crypto
       .createHmac('sha512', this.secretKey)
       .update(rawBody)
       .digest('hex');
-    return hash === signature;
+
+    const hashBuf = Buffer.from(hash, 'utf8');
+    const sigBuf = Buffer.from(signature, 'utf8');
+    if (hashBuf.length !== sigBuf.length) return false;
+    return crypto.timingSafeEqual(hashBuf, sigBuf);
   }
 }

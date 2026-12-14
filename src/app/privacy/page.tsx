@@ -2,8 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'Privacy Policy — Lablinks',
-  description: 'Lablinks privacy guidelines and patient data protection standards.'
+  title: 'Privacy Policy — DamsX Health Technology',
+  description: 'DamsX privacy guidelines and patient data protection standards.'
 };
 
 export default function PrivacyPage() {
@@ -24,15 +24,15 @@ export default function PrivacyPage() {
           Notice: This official policy document is currently being prepared and finalized for regulatory publication.
         </div>
         <p>
-          Lablinks is committed to safeguarding patient confidentiality and diagnostic record privacy. We operate in accordance with the Nigeria Data Protection Act (NDPA) and strict medical records privacy principles.
+          DamsX Health Technology is committed to safeguarding patient confidentiality and diagnostic record privacy. We operate in accordance with the Nigeria Data Protection Act (NDPA) and strict medical records privacy principles.
         </p>
         <p>
           Diagnostic health reports are shared strictly between the patient and the specific licensed laboratory conducting the test. Personal identifiers are never sold or shared with unauthorized third parties.
         </p>
         <p>
           For specific privacy inquiries, please contact our data compliance desk at{' '}
-          <a href="mailto:support@lablinks.com" className="text-[var(--accent)] font-semibold hover:underline">
-            support@lablinks.com
+          <a href="mailto:support@damsxhealth.com" className="text-[var(--accent)] font-semibold hover:underline">
+            support@damsxhealth.com
           </a>.
         </p>
       </div>

@@ -212,10 +212,25 @@ export default function HomePage() {
   const [aiQuery, setAiQuery] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiResult, setAiResult] = useState<any>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [liveLabs, setLiveLabs] = useState<any[]>([]);
+  const [liveTests, setLiveTests] = useState<any[]>([]);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [isInputFocused, setIsInputFocused] = useState(false);
   const [selectedDepartment, setSelectedDepartment] = useState('all');
   const [selectedCatalogCategory, setSelectedCatalogCategory] = useState('All');
+
+  useEffect(() => {
+    fetch('/api/marketplace/labs')
+      .then((r) => (r.ok ? r.json() : { labs: [] }))
+      .then((d) => setLiveLabs(d.labs || []))
+      .catch(() => {});
+
+    fetch('/api/marketplace/tests?sort=price_asc')
+      .then((r) => (r.ok ? r.json() : { results: [] }))
+      .then((d) => setLiveTests(d.results || []))
+      .catch(() => {});
+  }, []);
 
   // Animated keyboard typewriter effect for search bar
   const [placeholderText, setPlaceholderText] = useState('');
@@ -260,32 +275,53 @@ export default function HomePage() {
     if (!aiQuery.trim()) return;
 
     setAiLoading(true);
+    setAiError(null);
     try {
       const res = await fetch('/api/ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: aiQuery })
+        body: JSON.stringify({ query: aiQuery, feature: 'smart_test_finder' })
       });
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Unable to process test search');
+      }
       setAiResult(data);
-    } catch {
-      setAiResult({
-        summary: 'Suggested tests matching your query: Fasting Blood Sugar, Full Blood Count (FBC), and Lipid Profile.',
-        recommendedTests: [
-          { code: 'FBS', name: 'Fasting Blood Sugar', reason: 'Evaluates baseline blood sugar levels and metabolic health.' },
-          { code: 'FBC', name: 'Full Blood Count', reason: 'General screening for infection, immune response, and anemia.' },
-          { code: 'LIPID', name: 'Lipid Profile', reason: 'Assesses cardiovascular risk, triglycerides, and cholesterol.' }
-        ],
-        disclaimer: 'This informational suggestion tool does not provide clinical diagnoses. Always consult your qualified healthcare practitioner.'
-      });
+    } catch (err: any) {
+      setAiError(err.message || 'Search service temporarily unavailable');
+      setAiResult(null);
     } finally {
       setAiLoading(false);
     }
   };
 
+  // Deduplicate live catalog tests by testCode for the homepage pricing showcase
+  const catalogSource = React.useMemo(() => {
+    if (liveTests.length === 0) return TEST_CATALOG_SAMPLES;
+    const seen = new Set<string>();
+    const picked: any[] = [];
+    for (const row of liveTests) {
+      if (seen.has(row.testCode)) continue;
+      seen.add(row.testCode);
+      picked.push({
+        code: row.testCode,
+        name: row.testName,
+        category: row.category,
+        price: `₦${(row.priceKobo / 100).toLocaleString()}`,
+        turnaround: `${row.turnaroundHours} hours`,
+        sample: row.sampleType,
+        fasting: row.preparationNotes,
+        labSlug: row.labSlug,
+        isSeedDemo: row.isSeedDemo
+      });
+      if (picked.length >= 8) break;
+    }
+    return picked;
+  }, [liveTests]);
+
   const filteredCatalogTests = selectedCatalogCategory === 'All'
-    ? TEST_CATALOG_SAMPLES
-    : TEST_CATALOG_SAMPLES.filter((t) => t.category.toLowerCase().includes(selectedCatalogCategory.toLowerCase()));
+    ? catalogSource
+    : catalogSource.filter((t) => t.category.toLowerCase().includes(selectedCatalogCategory.toLowerCase()));
 
   const toggleFaq = (idx: number) => {
     setOpenFaqIndex(openFaqIndex === idx ? null : idx);
@@ -297,16 +333,16 @@ export default function HomePage() {
       a: 'When you book a home visit, a licensed phlebotomist from your chosen laboratory arrives at your residence or office at your scheduled appointment time. They collect your sample using sterile vacuum tubes, label your specimen with a barcode right before your eyes, and transport it securely in a temperature-controlled cold-chain box.'
     },
     {
-      q: 'How are medical laboratories accredited on Lablinks?',
-      a: 'Every diagnostic center on Lablinks undergoes comprehensive licensing audits. We independently verify active MLSCN (Medical Laboratory Science Council of Nigeria) facility registration, inspect physical premise compliance, and verify that test sign-offs are conducted exclusively by registered Medical Laboratory Scientists.'
+      q: 'How are medical laboratories accredited on DamsX?',
+      a: 'Every diagnostic center on DamsX undergoes comprehensive licensing audits. We independently verify active MLSCN (Medical Laboratory Science Council of Nigeria) facility registration, inspect physical premise compliance, and verify that test sign-offs are conducted exclusively by registered Medical Laboratory Scientists.'
     },
     {
       q: 'How do physicians, clinics, and embassies verify my results?',
-      a: 'Every laboratory report generated through Lablinks carries a unique cryptographic tamper-proof verification seal and scannable QR code. Anyone reviewing your document can scan the QR code with any standard smartphone camera to verify the authentic report directly from the issuing laboratory.'
+      a: 'Every laboratory report generated through DamsX carries a unique cryptographic tamper-proof verification seal and scannable QR code. Anyone reviewing your document can scan the QR code with any standard smartphone camera to verify the authentic report directly from the issuing laboratory.'
     },
     {
-      q: 'Are the test prices on Lablinks guaranteed?',
-      a: 'Yes. Upfront pricing transparency is our core promise. The price listed on Lablinks for each test is the exact price you pay—with zero unexpected administrative charges or hidden sampling fees.'
+      q: 'Are the test prices on DamsX guaranteed?',
+      a: 'Yes. Upfront pricing transparency is our core promise. The price listed on DamsX for each test is the exact price you pay—with zero unexpected administrative charges or hidden sampling fees.'
     },
     {
       q: 'Which payment methods can I use?',
@@ -421,24 +457,26 @@ export default function HomePage() {
         <div className="rounded-2xl sm:rounded-3xl bg-[var(--surface)] p-5 sm:p-8 border border-[var(--border)] shadow-sm">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-5 gap-x-3 sm:gap-6 text-center">
             <div className="space-y-0.5 sm:space-y-1 pr-2 sm:pr-4 border-r border-[var(--border)]">
-              <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[var(--text)] font-serif italic">24+</div>
-              <div className="text-[11px] sm:text-xs font-semibold text-[var(--text)]">Accredited partner labs</div>
+              <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[var(--text)] font-serif italic">
+                {liveLabs.length > 0 ? liveLabs.length : '4'}
+              </div>
+              <div className="text-[11px] sm:text-xs font-semibold text-[var(--text)]">Verified partner labs</div>
               <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Lagos &amp; Abuja</div>
             </div>
             <div className="space-y-0.5 sm:space-y-1 lg:border-r border-[var(--border)] pl-2 sm:pl-0 pr-0 sm:pr-4">
               <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[var(--accent)] font-serif italic">40+</div>
-              <div className="text-[11px] sm:text-xs font-semibold text-[var(--text)]">Tests available</div>
-              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Transparent pricing</div>
+              <div className="text-[11px] sm:text-xs font-semibold text-[var(--text)]">Starter clinical tests</div>
+              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Upfront catalog pricing</div>
             </div>
             <div className="space-y-0.5 sm:space-y-1 pr-2 sm:pr-4 border-r border-[var(--border)] pt-3 lg:pt-0 border-t lg:border-t-0">
-              <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[var(--text)] font-serif italic">&lt; 3.2 hrs</div>
-              <div className="text-[11px] sm:text-xs font-semibold text-[var(--text)]">Average report time</div>
-              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Same-day turnaround</div>
+              <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[var(--text)] font-serif italic">2–6 hrs</div>
+              <div className="text-[11px] sm:text-xs font-semibold text-[var(--text)]">Typical turnaround</div>
+              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Routine same-day assays</div>
             </div>
             <div className="space-y-0.5 sm:space-y-1 pl-2 sm:pl-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-[var(--border)]">
-              <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[var(--gold)] font-serif italic">100%</div>
-              <div className="text-[11px] sm:text-xs font-semibold text-[var(--text)]">Samples barcoded</div>
-              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Tracked chain of custody</div>
+              <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[var(--gold)] font-serif italic">Ed25519</div>
+              <div className="text-[11px] sm:text-xs font-semibold text-[var(--text)]">Signed reports</div>
+              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Tamper-evident QR verification</div>
             </div>
           </div>
         </div>
@@ -578,10 +616,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. Why Lablinks Section */}
+      {/* 6. Why DamsX Section */}
       <section id="infrastructure" className="max-w-[1240px] mx-auto px-4 sm:px-6 space-y-10 scroll-mt-28">
         <div className="text-center space-y-2 max-w-2xl mx-auto">
-          <span className="eyebrow-label text-[var(--accent)]">Why Lablinks</span>
+          <span className="eyebrow-label text-[var(--accent)]">Why DamsX</span>
           <AccentHeading
             plainText="Getting tested"
             accentText="should be easier."
@@ -728,6 +766,13 @@ export default function HomePage() {
             ))}
           </div>
 
+          {/* Error Notice */}
+          {aiError && (
+            <div className="p-4 rounded-xl bg-red-500/10 border border-[var(--critical)] text-[var(--critical)] text-xs">
+              {aiError}
+            </div>
+          )}
+
           {/* Suggestion Results */}
           {aiResult && (
             <div className="p-6 rounded-2xl bg-[var(--surface)] border border-[var(--border)] space-y-4 shadow-sm animate-in fade-in duration-200">
@@ -747,7 +792,7 @@ export default function HomePage() {
                     {aiResult.summary}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {aiResult.recommendedTests.map((t: any) => (
+                    {(aiResult.recommendedTests || []).map((t: any) => (
                       <div
                         key={t.code}
                         className="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-col justify-between space-y-3"
@@ -759,7 +804,7 @@ export default function HomePage() {
                           </div>
                         </div>
                         <Link
-                          href={`/search?q=${encodeURIComponent(t.name)}`}
+                          href={`/search?q=${encodeURIComponent(t.code || t.name)}`}
                           className="text-xs text-[var(--accent)] font-semibold hover:underline inline-flex items-center gap-1"
                         >
                           <span>Compare labs</span>
@@ -797,30 +842,50 @@ export default function HomePage() {
             href="/search"
             className="text-xs sm:text-sm font-semibold text-[var(--accent)] hover:underline inline-flex items-center gap-1"
           >
-            <span>Browse all 24 labs →</span>
+            <span>Browse all verified labs →</span>
           </Link>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          {FEATURED_LABS.map((lab) => (
+          {(liveLabs.length > 0
+            ? liveLabs.slice(0, 4).map((l) => ({
+                id: l.slug,
+                name: l.name,
+                area: `${l.lga}, ${l.state}`,
+                license: l.mlscnNumber,
+                homeFee: l.homeCollectionEnabled ? `₦${(l.homeCollectionFeeKobo / 100).toLocaleString()}` : 'Walk-in only',
+                turnaround: l.turnaroundSummary || '2-4 hours',
+                status: 'Verified lab',
+                isSeedDemo: l.isSeedDemo,
+                highlight: l.highlights || 'MLSCN Accredited Facility'
+              }))
+            : FEATURED_LABS.map((l) => ({ ...l, isSeedDemo: true }))
+          ).map((lab: any) => (
             <div
               key={lab.id}
               className="rounded-2xl bg-[var(--card)] p-5 flex flex-col justify-between space-y-4 shadow-sm border border-[var(--border)] card-hover-lift"
             >
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="data-tag text-[9px] px-2.5 py-0.5 rounded-full bg-[var(--accent)]/10 text-[var(--accent)] border border-[var(--accent)]/20 font-semibold font-sans">
-                    {lab.status}
-                  </span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="data-tag text-[9px] px-2.5 py-0.5 rounded-full bg-[var(--accent)]/10 text-[var(--accent)] border border-[var(--accent)]/20 font-semibold font-sans">
+                      {lab.status}
+                    </span>
+                    {lab.isSeedDemo && (
+                      <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-500/10 text-[var(--attention)] font-medium">
+                        Demo
+                      </span>
+                    )}
+                  </div>
                   <span className="text-[11px] text-[var(--text-muted)] font-medium">
-                    Results in {lab.turnaround}
+                    {lab.turnaround}
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="font-bold text-[var(--text)] text-base">
+                  <Link href={`/labs/${lab.id}`} className="font-bold text-[var(--text)] text-base hover:text-[var(--accent)] transition-colors">
                     {lab.name}
-                  </h3>
+                  </Link>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5">{lab.area}</p>
                 </div>
 
@@ -835,18 +900,15 @@ export default function HomePage() {
                   <div>
                     Home visit: <span className="text-[var(--accent)] font-semibold">{lab.homeFee}</span>
                   </div>
-                  <div className="text-[10px] text-[var(--text-muted)] opacity-80 pt-1">
-                    {lab.hours}
-                  </div>
                 </div>
               </div>
 
               <div className="pt-2 flex gap-2">
                 <Link
-                  href={`/search?lab=${lab.id}`}
+                  href={`/labs/${lab.id}`}
                   className="flex-1 py-2 text-center text-xs font-semibold btn-secondary-pill"
                 >
-                  See tests
+                  Lab profile
                 </Link>
                 <Link
                   href={`/book?lab=${lab.id}`}
@@ -919,7 +981,7 @@ export default function HomePage() {
               </div>
 
               <Link
-                href={`/book?test=${item.code}`}
+                href={item.labSlug ? `/book?lab=${item.labSlug}&test=${item.code}` : `/book?test=${item.code}`}
                 className="btn-primary-pill text-center py-2.5 text-xs font-bold text-white"
               >
                 Book this test
@@ -987,7 +1049,7 @@ export default function HomePage() {
               Spend less time managing your lab.
             </h2>
             <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
-              Keep track of orders, samples, results, and payments without juggling different systems. Lablinks helps your team manage the day-to-day work in one place.
+              Keep track of orders, samples, results, and payments without juggling different systems. DamsX LabOS helps your team manage the day-to-day work in one place.
             </p>
           </div>
 
@@ -1019,7 +1081,7 @@ export default function HomePage() {
               href="/lab/apply"
               className="btn-primary-pill px-6 sm:px-7 py-3 text-xs sm:text-sm font-bold inline-flex items-center gap-2 text-white"
             >
-              <span>Bring your lab to Lablinks →</span>
+              <span>Bring your lab to DamsX →</span>
             </Link>
           </div>
         </div>
