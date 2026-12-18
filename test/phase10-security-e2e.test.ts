@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { NextRequest } from 'next/server';
 import { runSeed } from '../src/db/bootstrap';
+import { createIsolatedDb } from '../src/db/client';
+import { EMBEDDED_MIGRATIONS, EMBEDDED_SCHEMA_SQL } from '../src/db/embedded-sql';
 import { SESSION_COOKIE_NAME } from '../src/modules/auth/session';
 import nextConfig from '../next.config.mjs';
 
@@ -71,11 +73,27 @@ describe('Phase 10 Security Review, Access Control Matrix & Deployment Readiness
   it('exposes /api/health readiness check cleanly without leaking secrets and enforces HTTP security headers in next.config', async () => {
     const res = await healthGet();
     expect(res.status).toBe(200);
+    // Confirm /api/health reports schemaReady and /api/marketplace/tests returns active tests cleanly
     const body = await res.json();
     expect(body.status).toBe('ok');
     expect(body.db).toBe('connected');
+    expect(body.schemaReady).toBe(true);
     expect(typeof body.latencyMs).toBe('number');
     expect(JSON.stringify(body)).not.toMatch(/JWT_SECRET|PAYSTACK|STRIPE|POSTGRES/i);
+
+    expect(EMBEDDED_SCHEMA_SQL).toContain('CREATE TABLE IF NOT EXISTS tests');
+    expect(EMBEDDED_MIGRATIONS.length).toBeGreaterThanOrEqual(8);
+
+    const isolatedDb = await createIsolatedDb();
+    const isolatedCheck = await isolatedDb.query<{ tests_tbl: string | null }>(
+      `SELECT to_regclass('public.tests') AS tests_tbl`
+    );
+    expect(isolatedCheck.rows[0]?.tests_tbl).toBe('tests');
+    await isolatedDb.close();
+
+    const mktTests = await marketTestsGet(makeReq('http://localhost:3000/api/marketplace/tests?dept=chemistry'));
+    expect(mktTests.status).toBe(200);
+    expect((await mktTests.json()).results.length).toBeGreaterThan(0);
 
     // Session cookies enforce HttpOnly + SameSite=Lax
     expect(patientSetCookie.toLowerCase()).toContain('httponly');

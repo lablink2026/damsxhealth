@@ -2,6 +2,7 @@ import { PGlite } from '@electric-sql/pglite';
 import pg from 'pg';
 import fs from 'fs';
 import path from 'path';
+import { EMBEDDED_MIGRATIONS, EMBEDDED_SCHEMA_SQL } from './embedded-sql';
 
 export interface DBClient {
   query<T = any>(sql: string, params?: any[]): Promise<{ rows: T[]; rowCount: number }>;
@@ -124,24 +125,25 @@ function resolveDbFile(relativePathFromRoot: string): string | null {
 
 export async function runMigrations(client: DBClient): Promise<void> {
   const schemaPath = resolveDbFile('schema.sql');
-  if (schemaPath) {
-    // Only apply base schema if core labs table doesn't exist yet (non-destructive)
-    const tableCheck = await client.query<{ exists: string | null }>(
-      `SELECT to_regclass('public.labs') AS exists`
-    );
-    if (!tableCheck.rows[0]?.exists) {
-      const schemaSql = fs.readFileSync(schemaPath, 'utf8');
-      await client.exec(schemaSql);
-    }
+  const schemaSql = schemaPath ? fs.readFileSync(schemaPath, 'utf8') : EMBEDDED_SCHEMA_SQL;
+
+  // Apply base schema whenever core labs or tests tables do not exist yet (non-destructive)
+  const tableCheck = await client.query<{ labs_exists: string | null; tests_exists: string | null }>(
+    `SELECT to_regclass('public.labs') AS labs_exists, to_regclass('public.tests') AS tests_exists`
+  );
+  if (!tableCheck.rows[0]?.labs_exists || !tableCheck.rows[0]?.tests_exists) {
+    await client.exec(schemaSql);
   }
 
-  // Ensure application non-superuser role exists for RLS enforcement
+  // Ensure application non-superuser role exists for RLS enforcement (tolerate non-superuser managed DBs)
   await client.exec(`
     DO $$
     BEGIN
       IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'lablink_app') THEN
         CREATE ROLE lablink_app NOSUPERUSER NOBYPASSRLS;
       END IF;
+    EXCEPTION
+      WHEN insufficient_privilege OR duplicate_object THEN NULL;
     END $$;
   `);
 
@@ -154,33 +156,44 @@ export async function runMigrations(client: DBClient): Promise<void> {
   `);
 
   const migrationsDir = resolveDbFile('migrations');
-  if (migrationsDir && fs.existsSync(migrationsDir)) {
-    const files = fs
-      .readdirSync(migrationsDir)
-      .filter((f) => f.endsWith('.sql'))
-      .sort();
+  const migrationList: Array<{ version: string; sql: string }> =
+    migrationsDir && fs.existsSync(migrationsDir)
+      ? fs
+          .readdirSync(migrationsDir)
+          .filter((f) => f.endsWith('.sql'))
+          .sort()
+          .map((file) => ({
+            version: file,
+            sql: fs.readFileSync(path.join(migrationsDir, file), 'utf8')
+          }))
+      : EMBEDDED_MIGRATIONS;
 
-    for (const file of files) {
-      const applied = await client.query(
-        'SELECT version FROM schema_migrations WHERE version = $1',
-        [file]
+  for (const mig of migrationList) {
+    const applied = await client.query(
+      'SELECT version FROM schema_migrations WHERE version = $1',
+      [mig.version]
+    );
+    if (applied.rows.length === 0) {
+      await client.exec(mig.sql);
+      await client.query(
+        'INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT (version) DO NOTHING',
+        [mig.version]
       );
-      if (applied.rows.length === 0) {
-        const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
-        await client.exec(sql);
-        await client.query(
-          'INSERT INTO schema_migrations (version) VALUES ($1) ON CONFLICT (version) DO NOTHING',
-          [file]
-        );
-      }
     }
   }
 
-  // Ensure app role has grants on newly added tables/sequences
+  // Ensure app role has grants on newly added tables/sequences when role exists and caller has grant privilege
   await client.exec(`
-    GRANT USAGE ON SCHEMA public TO lablink_app;
-    GRANT ALL ON ALL TABLES IN SCHEMA public TO lablink_app;
-    GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO lablink_app;
+    DO $$
+    BEGIN
+      IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'lablink_app') THEN
+        GRANT USAGE ON SCHEMA public TO lablink_app;
+        GRANT ALL ON ALL TABLES IN SCHEMA public TO lablink_app;
+        GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO lablink_app;
+      END IF;
+    EXCEPTION
+      WHEN insufficient_privilege OR undefined_object THEN NULL;
+    END $$;
   `);
 }
 

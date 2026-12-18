@@ -12,30 +12,30 @@ export interface LogoProps {
 export function Logo({ className = '', size = 'nav' }: LogoProps) {
   const heightClass =
     size === 'footer'
-      ? 'h-10 sm:h-12 w-auto'
-      : 'h-7 sm:h-9 md:h-10 w-auto';
+      ? 'h-9 sm:h-11 w-auto'
+      : 'h-7 sm:h-8 md:h-9 w-auto';
 
   return (
     <Link
       href="/"
       className={`inline-flex items-center group select-none transition-transform duration-200 active:scale-95 ${className}`}
-      aria-label="DamsX Health Technology"
+      aria-label="DamsX — Find a licensed lab. Book your tests."
     >
-      {/* Light theme logo (dark ink + violet X on transparent background) */}
+      {/* Light theme logo (charcoal "dams" + gradient violet X on transparent background) */}
       <Image
         src="/images/logo-damsx-light.png"
-        alt="DamsX Health Technology"
-        width={686}
-        height={225}
+        alt="damsX"
+        width={636}
+        height={168}
         className={`${heightClass} object-contain transition-transform duration-200 group-hover:scale-[1.02] dark:hidden`}
         priority
       />
-      {/* Dark theme logo (white text + violet X on transparent background) */}
+      {/* Dark theme logo (crisp white "dams" + gradient violet X on transparent background) */}
       <Image
         src="/images/logo-damsx-dark.png"
-        alt="DamsX Health Technology"
-        width={686}
-        height={225}
+        alt="damsX"
+        width={636}
+        height={168}
         className={`${heightClass} object-contain transition-transform duration-200 group-hover:scale-[1.02] hidden dark:block`}
         priority
       />

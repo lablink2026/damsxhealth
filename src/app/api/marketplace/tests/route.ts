@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '../../../../db/client';
 import { ensureDemoBootstrapped } from '../../../../db/bootstrap';
+import { withTenantContext } from '../../../../db/rls';
 
 const DEPT_CATEGORY_MAP: Record<string, string[]> = {
   chemistry: ['Clinical Chemistry', 'Clinical Chemistry / Immunology', 'Gastroenterology'],
@@ -78,42 +79,45 @@ export async function GET(req: NextRequest) {
           ? 't.turnaround_hours ASC, t.price_kobo ASC'
           : 't.price_kobo ASC, t.turnaround_hours ASC';
 
-    const res = await db.query<{
-      test_id: string;
-      test_code: string;
-      test_name: string;
-      category: string;
-      sample_type: string;
-      price_kobo: number;
-      turnaround_hours: number;
-      preparation_notes: string | null;
-      lab_id: string;
-      lab_slug: string;
-      lab_name: string;
-      state: string;
-      lga: string;
-      address: string;
-      mlscn_number: string;
-      home_collection_enabled: boolean;
-      home_collection_fee_kobo: number;
-      is_seed_demo: boolean;
-    }>(
-      `SELECT t.id AS test_id, t.code AS test_code, t.name AS test_name, t.category,
-              t.sample_type, t.price_kobo, t.turnaround_hours, t.preparation_notes,
-              l.id AS lab_id, l.slug AS lab_slug, l.name AS lab_name, l.state, l.lga,
-              l.address, l.mlscn_number, l.home_collection_enabled, l.home_collection_fee_kobo,
-              COALESCE(l.is_seed_demo, false) AS is_seed_demo
-       FROM tests t
-       JOIN labs l ON l.id = t.lab_id
-       WHERE ${conditions.join(' AND ')}
-       ORDER BY ${orderBy}
-       LIMIT 100`,
-      params
-    );
+    const { res, facetsRes } = await withTenantContext(db, { isPlatformAdmin: true }, async (scopedDb) => {
+      const testsRes = await scopedDb.query<{
+        test_id: string;
+        test_code: string;
+        test_name: string;
+        category: string;
+        sample_type: string;
+        price_kobo: number;
+        turnaround_hours: number;
+        preparation_notes: string | null;
+        lab_id: string;
+        lab_slug: string;
+        lab_name: string;
+        state: string;
+        lga: string;
+        address: string;
+        mlscn_number: string;
+        home_collection_enabled: boolean;
+        home_collection_fee_kobo: number;
+        is_seed_demo: boolean;
+      }>(
+        `SELECT t.id AS test_id, t.code AS test_code, t.name AS test_name, t.category,
+                t.sample_type, t.price_kobo, t.turnaround_hours, t.preparation_notes,
+                l.id AS lab_id, l.slug AS lab_slug, l.name AS lab_name, l.state, l.lga,
+                l.address, l.mlscn_number, l.home_collection_enabled, l.home_collection_fee_kobo,
+                COALESCE(l.is_seed_demo, false) AS is_seed_demo
+         FROM tests t
+         JOIN labs l ON l.id = t.lab_id
+         WHERE ${conditions.join(' AND ')}
+         ORDER BY ${orderBy}
+         LIMIT 100`,
+        params
+      );
 
-    const facetsRes = await db.query<{ state: string; lga: string }>(
-      `SELECT DISTINCT state, lga FROM labs WHERE verification_status = 'verified' ORDER BY state, lga`
-    );
+      const fRes = await scopedDb.query<{ state: string; lga: string }>(
+        `SELECT DISTINCT state, lga FROM labs WHERE verification_status = 'verified' ORDER BY state, lga`
+      );
+      return { res: testsRes, facetsRes: fRes };
+    });
 
     return NextResponse.json({
       results: res.rows.map((r) => ({

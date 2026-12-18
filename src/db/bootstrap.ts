@@ -1210,10 +1210,13 @@ export async function runSeed(customDb?: DBClient) {
 export async function ensureDemoBootstrapped(db?: DBClient): Promise<void> {
   if (globalSeedState.__lablinksBootstrapDone) return;
   if (process.env.NODE_ENV === 'test') return;
-  if (process.env.NODE_ENV === 'production' && process.env.SEED_DEMO_DATA !== 'true') {
+  if (process.env.AUTO_SEED_DEMO === 'false') return;
+  const hasExternalPostgres = Boolean(process.env.DATABASE_URL && process.env.DATABASE_URL.trim() !== '');
+  // Only skip automatic seeding when connected to a real production Postgres DB unless SEED_DEMO_DATA=true.
+  // When running on ephemeral in-memory PGlite (no DATABASE_URL), auto-seed showcase data so previews work out of the box.
+  if (hasExternalPostgres && process.env.NODE_ENV === 'production' && process.env.SEED_DEMO_DATA !== 'true') {
     return;
   }
-  if (process.env.AUTO_SEED_DEMO === 'false') return;
 
   if (!globalSeedState.__lablinksBootstrapPromise) {
     globalSeedState.__lablinksBootstrapPromise = (async () => {

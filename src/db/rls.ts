@@ -29,7 +29,16 @@ export async function withTenantContext<T>(
       await txDb.query("SELECT set_config('app.is_platform_admin', 'true', true)");
       await txDb.query("SELECT set_config('app.current_lab_id', '', true)");
     } else {
-      await txDb.exec('SET LOCAL ROLE lablink_app');
+      await txDb.exec(`
+        DO $$
+        BEGIN
+          IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'lablink_app') THEN
+            SET LOCAL ROLE lablink_app;
+          END IF;
+        EXCEPTION
+          WHEN insufficient_privilege OR undefined_object THEN NULL;
+        END $$;
+      `);
       await txDb.query("SELECT set_config('app.current_lab_id', $1, true)", [options.labId]);
       await txDb.query("SELECT set_config('app.is_platform_admin', 'false', true)");
     }

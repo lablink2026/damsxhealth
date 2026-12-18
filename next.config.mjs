@@ -2,7 +2,10 @@
 const nextConfig = {
   reactStrictMode: true,
   experimental: {
-    serverComponentsExternalPackages: ['@electric-sql/pglite', 'pg']
+    serverComponentsExternalPackages: ['@electric-sql/pglite', 'pg'],
+    outputFileTracingIncludes: {
+      '/**': ['./src/db/schema.sql', './src/db/migrations/*.sql']
+    }
   },
   images: {
     domains: ['localhost', 'images.unsplash.com', 'res.cloudinary.com']

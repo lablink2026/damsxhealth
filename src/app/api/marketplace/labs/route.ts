@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '../../../../db/client';
 import { ensureDemoBootstrapped } from '../../../../db/bootstrap';
+import { withTenantContext } from '../../../../db/rls';
 
 export async function GET(req: NextRequest) {
   try {
@@ -32,34 +33,36 @@ export async function GET(req: NextRequest) {
       conditions.push(`(LOWER(l.name) LIKE $${params.length} OR LOWER(l.address) LIKE $${params.length} OR LOWER(l.lga) LIKE $${params.length})`);
     }
 
-    const res = await db.query<{
-      id: string;
-      name: string;
-      slug: string;
-      mlscn_number: string;
-      address: string;
-      state: string;
-      lga: string;
-      phone: string;
-      home_collection_enabled: boolean;
-      home_collection_fee_kobo: number;
-      opening_hours: Record<string, string>;
-      turnaround_summary: string | null;
-      highlights: string | null;
-      is_seed_demo: boolean;
-      test_count: number;
-    }>(
-      `SELECT l.id, l.name, l.slug, l.mlscn_number, l.address, l.state, l.lga, l.phone,
-              l.home_collection_enabled, l.home_collection_fee_kobo, l.opening_hours,
-              l.turnaround_summary, l.highlights, COALESCE(l.is_seed_demo, false) AS is_seed_demo,
-              COUNT(t.id)::int AS test_count
-       FROM labs l
-       LEFT JOIN tests t ON t.lab_id = l.id AND t.is_active = true
-       WHERE ${conditions.join(' AND ')}
-       GROUP BY l.id
-       ORDER BY l.created_at ASC`,
-      params
-    );
+    const res = await withTenantContext(db, { isPlatformAdmin: true }, async (scopedDb) => {
+      return scopedDb.query<{
+        id: string;
+        name: string;
+        slug: string;
+        mlscn_number: string;
+        address: string;
+        state: string;
+        lga: string;
+        phone: string;
+        home_collection_enabled: boolean;
+        home_collection_fee_kobo: number;
+        opening_hours: Record<string, string>;
+        turnaround_summary: string | null;
+        highlights: string | null;
+        is_seed_demo: boolean;
+        test_count: number;
+      }>(
+        `SELECT l.id, l.name, l.slug, l.mlscn_number, l.address, l.state, l.lga, l.phone,
+                l.home_collection_enabled, l.home_collection_fee_kobo, l.opening_hours,
+                l.turnaround_summary, l.highlights, COALESCE(l.is_seed_demo, false) AS is_seed_demo,
+                COUNT(t.id)::int AS test_count
+         FROM labs l
+         LEFT JOIN tests t ON t.lab_id = l.id AND t.is_active = true
+         WHERE ${conditions.join(' AND ')}
+         GROUP BY l.id
+         ORDER BY l.created_at ASC`,
+        params
+      );
+    });
 
     return NextResponse.json({
       labs: res.rows.map((r) => ({

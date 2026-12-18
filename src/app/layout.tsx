@@ -4,7 +4,7 @@ import { Navbar } from '../shared/components/Navbar';
 import { Footer } from '../shared/components/Footer';
 
 export const metadata: Metadata = {
-  title: 'DamsX — Health Technology | Find a licensed lab. Book your test. Verify reports.',
+  title: 'Find a licensed lab. Book your tests.',
   description: 'Connect with licensed diagnostic laboratories, compare transparent test pricing, power end-to-end laboratory operations, and verify authentic diagnostic reports online.'
 };
 
