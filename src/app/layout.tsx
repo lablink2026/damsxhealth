@@ -9,7 +9,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Find a licensed lab. Book your tests.',
+  title: 'DamsX: Find a Licensed lab — Book your Tests, Get results online.',
   description: 'Connect with licensed diagnostic laboratories, compare transparent test pricing, power end-to-end laboratory operations, and verify authentic diagnostic reports online.'
 };
 

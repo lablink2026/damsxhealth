@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { AccentHeading } from '../shared/components/AccentHeading';
 import { HeroVisual } from '../shared/components/HeroVisual';
+import { NetworkMeshCanvas } from '../shared/components/NetworkMeshCanvas';
 
 const CLINICAL_SEARCH_PROMPTS = [
   'Annual checkup for someone with family history of high blood sugar...',
@@ -355,10 +356,23 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="pt-24 sm:pt-28 lg:pt-32 pb-20 space-y-14 sm:space-y-20 lg:space-y-28 overflow-x-hidden">
-      {/* 1. Hero Section */}
-      <section className="relative max-w-[1240px] mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
+    <div className="pb-20 space-y-14 sm:space-y-20 lg:space-y-28 overflow-x-hidden">
+      {/* 1. Hero Section with Animated Lilac-Purple Network Chain Backdrop */}
+      <div className="relative overflow-hidden border-b border-[var(--border)] pt-24 sm:pt-28 lg:pt-32 pb-12 sm:pb-16 lg:pb-20">
+        <div className="pointer-events-none absolute inset-0 z-0">
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[radial-gradient(ellipse_75%_65%_at_68%_45%,rgba(142,95,161,0.10),transparent_70%)] dark:bg-[radial-gradient(ellipse_75%_65%_at_68%_45%,rgba(176,130,197,0.14),transparent_70%)]"
+          />
+          <NetworkMeshCanvas />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-[var(--bg)]/75 via-[var(--bg)]/20 to-transparent sm:from-[var(--bg)]/65 sm:via-transparent"
+          />
+        </div>
+
+        <section className="relative z-10 max-w-[1240px] mx-auto px-4 sm:px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
           {/* Left Column: Hero Narrative */}
           <div className="lg:col-span-7 space-y-5 sm:space-y-7 text-left">
             {/* Live Status Badge */}
@@ -450,7 +464,8 @@ export default function HomePage() {
             <HeroVisual />
           </div>
         </div>
-      </section>
+        </section>
+      </div>
 
       {/* 2. Key Metrics Showcase */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-6">
