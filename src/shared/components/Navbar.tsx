@@ -14,6 +14,7 @@ export function Navbar() {
   const router = useRouter();
 
   useEffect(() => {
+    setMobileMenuOpen(false);
     let active = true;
     fetch('/api/auth/me', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : { user: null }))
@@ -109,11 +110,11 @@ export function Navbar() {
           {/* Primary pill button: Book a test */}
           <Link
             href="/book"
-            className="btn-primary-pill px-3 sm:px-4 py-1.5 sm:py-2.5 text-[11px] sm:text-[13px] font-bold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer text-white shadow-sm flex-shrink-0"
+            className="btn-primary-pill px-2.5 sm:px-4 py-1.5 sm:py-2.5 text-[11px] sm:text-[13px] font-bold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer text-white shadow-sm flex-shrink-0 whitespace-nowrap"
           >
             <span>Book a test</span>
             <svg
-              className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white"
+              className="hidden sm:inline-block w-3.5 h-3.5 text-white"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -150,7 +151,7 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden mt-2 p-5 rounded-2xl bg-[var(--bg-raised)] border border-[var(--border)] shadow-2xl space-y-4 animate-in fade-in slide-in-from-top-3 duration-200">
+        <div className="lg:hidden mt-2 p-4 sm:p-5 rounded-2xl bg-[var(--bg-raised)] border border-[var(--border)] shadow-2xl space-y-4 max-h-[calc(100vh-5.5rem)] overflow-y-auto animate-in fade-in slide-in-from-top-3 duration-200">
           <div className="space-y-1">
             <Link
               href="/search"

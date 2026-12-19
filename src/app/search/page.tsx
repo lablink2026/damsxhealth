@@ -77,11 +77,11 @@ function SearchContent() {
   }, [searchQuery, selectedDept, selectedState, selectedLga, selectedLab, homeOnly, sortBy]);
 
   return (
-    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-28 sm:pt-40 pb-24 space-y-8">
+    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-24 sm:pt-36 lg:pt-40 pb-24 space-y-6 sm:space-y-8">
       {/* Header & Filter Controls */}
-      <div className="rounded-3xl bg-[var(--card)] p-6 sm:p-8 flex flex-col gap-6 shadow-sm border border-[var(--border)]">
+      <div className="rounded-3xl bg-[var(--card)] p-5 sm:p-8 flex flex-col gap-5 sm:gap-6 shadow-sm border border-[var(--border)]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <span className="eyebrow-label text-[var(--accent)]">Find a Lab</span>
             <AccentHeading plainText="Find and compare" accentText="licensed laboratories." size="section" tag="h1" />
             <p className="text-xs sm:text-sm text-[var(--text-muted)]">
@@ -93,26 +93,26 @@ function SearchContent() {
             type="button"
             onClick={() => setCompareModalOpen(true)}
             disabled={results.length === 0}
-            className="btn-primary-pill px-5 py-2.5 text-xs font-bold whitespace-nowrap cursor-pointer text-white disabled:opacity-50 self-start md:self-auto"
+            className="btn-primary-pill px-5 py-2.5 text-xs font-bold cursor-pointer text-white disabled:opacity-50 self-start md:self-auto shrink-0"
           >
             Compare top {Math.min(3, results.length)} side-by-side
           </button>
         </div>
 
-        {/* Filter Bar */}
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-2 border-t border-[var(--border)]">
+        {/* Filter Bar — Responsive grid on mobile, tablet, and desktop */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3 pt-3 border-t border-[var(--border)]">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search test (FBS, malaria, FBC...) or lab..."
-            className="px-4 py-2.5 text-xs font-medium rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] outline-none focus:border-[var(--accent)] w-full sm:w-64"
+            placeholder="Search test (FBS, malaria, FBC...) or lab"
+            className="w-full min-w-0 sm:col-span-2 lg:col-span-1 px-4 py-2.5 text-xs font-medium rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] outline-none focus:border-[var(--accent)]"
           />
 
           <select
             value={selectedDept}
             onChange={(e) => setSelectedDept(e.target.value)}
-            className="px-4 py-2.5 text-xs font-semibold rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] outline-none cursor-pointer"
+            className="w-full min-w-0 px-4 py-2.5 text-xs font-semibold rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] outline-none cursor-pointer"
           >
             <option value="all">All departments</option>
             <option value="chemistry">Clinical Chemistry</option>
@@ -128,7 +128,7 @@ function SearchContent() {
               setSelectedState(e.target.value);
               setSelectedLga('All');
             }}
-            className="px-4 py-2.5 text-xs font-semibold rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] outline-none cursor-pointer"
+            className="w-full min-w-0 px-4 py-2.5 text-xs font-semibold rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] outline-none cursor-pointer"
           >
             <option value="All">All regions</option>
             {(facets.states.length ? facets.states : ['Lagos', 'Abuja (FCT)']).map((st) => (
@@ -141,7 +141,7 @@ function SearchContent() {
           <select
             value={selectedLga}
             onChange={(e) => setSelectedLga(e.target.value)}
-            className="px-4 py-2.5 text-xs font-semibold rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] outline-none cursor-pointer"
+            className="w-full min-w-0 px-4 py-2.5 text-xs font-semibold rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] outline-none cursor-pointer"
           >
             <option value="All">All districts</option>
             {(facets.lgas.length ? facets.lgas : ['Eti-Osa', 'Lagos Mainland', 'Ikeja', 'Abuja Municipal']).map((l) => (
@@ -154,28 +154,28 @@ function SearchContent() {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="px-4 py-2.5 text-xs font-semibold rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] outline-none cursor-pointer"
+            className="w-full min-w-0 px-4 py-2.5 text-xs font-semibold rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] outline-none cursor-pointer"
           >
             <option value="price_asc">Lowest price first</option>
             <option value="tat_asc">Fastest turnaround</option>
             <option value="price_desc">Highest price first</option>
           </select>
 
-          <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text)] bg-[var(--surface)] px-4 py-2.5 rounded-full border border-[var(--border)] select-none">
+          <label className="w-full min-w-0 flex items-center gap-2 cursor-pointer text-xs font-semibold text-[var(--text)] bg-[var(--surface)] px-4 py-2.5 rounded-full border border-[var(--border)] select-none">
             <input
               type="checkbox"
               checked={homeOnly}
               onChange={(e) => setHomeOnly(e.target.checked)}
-              className="accent-[var(--accent)] rounded cursor-pointer"
+              className="accent-[var(--accent)] rounded cursor-pointer shrink-0"
             />
-            <span>Home collection only</span>
+            <span className="truncate">Home collection only</span>
           </label>
 
           {selectedLab && (
             <button
               type="button"
               onClick={() => setSelectedLab('')}
-              className="px-3.5 py-2 text-xs font-semibold rounded-full bg-[var(--accent)]/15 text-[var(--accent)] cursor-pointer"
+              className="sm:col-span-2 lg:col-span-3 xl:col-span-6 justify-self-start px-3.5 py-2 text-xs font-semibold rounded-full bg-[var(--accent)]/15 text-[var(--accent)] cursor-pointer"
             >
               Lab: {selectedLab} ✕
             </button>
@@ -219,14 +219,14 @@ function SearchContent() {
           {results.map((item) => (
             <div
               key={`${item.labId}-${item.testId}`}
-              className="rounded-2xl bg-[var(--card)] p-6 sm:p-7 flex flex-col justify-between space-y-5 shadow-sm border border-[var(--border)] card-hover-lift group"
+              className="rounded-2xl bg-[var(--card)] p-5 sm:p-7 flex flex-col justify-between space-y-5 shadow-sm border border-[var(--border)] card-hover-lift group min-w-0"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
+              <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 min-w-0">
+                <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/labs/${item.labSlug}`}
-                      className="font-bold text-base sm:text-lg text-[var(--text)] group-hover:text-[var(--accent)] transition-colors hover:underline"
+                      className="font-bold text-base sm:text-lg text-[var(--text)] group-hover:text-[var(--accent)] transition-colors hover:underline break-words"
                     >
                       {item.labName}
                     </Link>
@@ -239,13 +239,13 @@ function SearchContent() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[var(--text-muted)] font-mono">
+                  <p className="text-xs text-[var(--text-muted)] font-mono break-words">
                     {item.lga}, {item.state} · Lic: {item.mlscnNumber}
                   </p>
                 </div>
 
-                <div className="text-right flex-shrink-0">
-                  <div className="text-2xl font-serif italic text-[var(--text)] font-semibold">
+                <div className="text-left sm:text-right flex-shrink-0">
+                  <div className="text-xl sm:text-2xl font-serif italic text-[var(--text)] font-semibold">
                     ₦{(item.priceKobo / 100).toLocaleString()}
                   </div>
                   <div className="data-tag text-[9px] text-[var(--text-muted)]">Test fee</div>
@@ -253,23 +253,23 @@ function SearchContent() {
               </div>
 
               <div className="p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs space-y-2">
-                <div className="flex justify-between gap-2">
+                <div className="flex flex-wrap justify-between gap-1.5">
                   <span className="text-[var(--text-muted)]">Test:</span>
-                  <span className="font-semibold text-[var(--text)] text-right">
+                  <span className="font-semibold text-[var(--text)] sm:text-right break-words">
                     {item.testName} ({item.testCode})
                   </span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-1.5">
                   <span className="text-[var(--text-muted)]">Category / sample:</span>
-                  <span className="text-[var(--text)]">{item.category} · {item.sampleType}</span>
+                  <span className="text-[var(--text)] sm:text-right">{item.category} · {item.sampleType}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-1.5">
                   <span className="text-[var(--text-muted)]">Turnaround time:</span>
                   <span className="font-mono font-bold text-[var(--accent)]">{item.turnaroundHours} hours</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex flex-wrap justify-between gap-1.5">
                   <span className="text-[var(--text-muted)]">Home collection:</span>
-                  <span className="font-semibold text-[var(--text)]">
+                  <span className="font-semibold text-[var(--text)] sm:text-right">
                     {item.homeCollectionEnabled
                       ? `Available (+₦${(item.homeCollectionFeeKobo / 100).toLocaleString()})`
                       : 'Walk-in only'}
@@ -301,7 +301,7 @@ function SearchContent() {
       {/* Side-by-side comparison modal */}
       {compareModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="w-full max-w-3xl rounded-3xl bg-[var(--card)] p-6 sm:p-8 border border-[var(--border)] shadow-2xl space-y-6">
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-[var(--card)] p-5 sm:p-8 border border-[var(--border)] shadow-2xl space-y-6">
             <div className="flex justify-between items-start">
               <div className="space-y-1">
                 <span className="eyebrow-label text-[var(--accent)]">Direct Comparison</span>

@@ -45,6 +45,7 @@ export function LabOSShell({
   const [error, setError] = useState<string | null>(null);
   const [workspaceData, setWorkspaceData] = useState<any>(null);
   const [workspaces, setWorkspaces] = useState<any[]>([]);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const loadWorkspace = async () => {
     try {
@@ -176,20 +177,29 @@ export function LabOSShell({
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* SaaS Left Navigation Rail */}
-          <aside className="lg:col-span-3 rounded-3xl glass p-4 sm:p-5 border border-[var(--border)] space-y-5 lg:sticky lg:top-28">
-            <div className="space-y-2 pb-4 border-b border-[var(--border)]">
+          {/* SaaS Left Navigation Rail — min-w-0 prevents horizontal flex overflow in CSS Grid */}
+          <aside className="lg:col-span-3 min-w-0 w-full rounded-3xl glass p-4 sm:p-5 border border-[var(--border)] space-y-4 lg:space-y-5 lg:sticky lg:top-28">
+            <div className="space-y-2 pb-3 lg:pb-4 border-b border-[var(--border)]">
               <div className="flex items-center justify-between gap-2">
                 <span className="eyebrow-label text-[10px] text-[var(--accent)]">DamsX LabOS</span>
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-semibold capitalize border ${
-                    lab.verificationStatus === 'verified'
-                      ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/30'
-                      : 'bg-amber-500/15 text-[var(--attention)] border-[var(--attention)]/30'
-                  }`}
-                >
-                  {lab.verificationStatus}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full font-semibold capitalize border ${
+                      lab.verificationStatus === 'verified'
+                        ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/30'
+                        : 'bg-amber-500/15 text-[var(--attention)] border-[var(--attention)]/30'
+                    }`}
+                  >
+                    {lab.verificationStatus}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileNavOpen((prev) => !prev)}
+                    className="lg:hidden px-2.5 py-1 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text)]"
+                  >
+                    {mobileNavOpen ? 'Hide Menu' : 'All Modules'}
+                  </button>
+                </div>
               </div>
 
               {workspaces.length > 1 ? (
@@ -205,7 +215,7 @@ export function LabOSShell({
                   ))}
                 </select>
               ) : (
-                <div className="font-bold text-sm text-[var(--text)]">{lab.name}</div>
+                <div className="font-bold text-sm text-[var(--text)] break-words">{lab.name}</div>
               )}
 
               <div className="text-[11px] font-mono text-[var(--text-muted)]">
@@ -218,7 +228,11 @@ export function LabOSShell({
               </div>
             </div>
 
-            <nav className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+            <nav
+              className={`${
+                mobileNavOpen ? 'grid grid-cols-2 sm:grid-cols-3' : 'flex overflow-x-auto pb-1.5'
+              } lg:flex lg:flex-col lg:overflow-visible gap-1.5 max-w-full`}
+            >
               {navItems
                 .filter((i) => i.show)
                 .map((item) => {
@@ -227,13 +241,14 @@ export function LabOSShell({
                     <Link
                       key={item.label}
                       href={item.href}
-                      className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 whitespace-nowrap transition ${
+                      onClick={() => setMobileNavOpen(false)}
+                      className={`px-3 py-2 lg:px-3.5 lg:py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 shrink-0 transition ${
                         active
                           ? 'bg-[var(--accent)] text-white shadow-sm'
                           : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]'
                       }`}
                     >
-                      <span>{item.label}</span>
+                      <span className={mobileNavOpen ? 'truncate' : 'whitespace-nowrap'}>{item.label}</span>
                       {item.badge && (
                         <span
                           className={`text-[9px] font-mono px-1.5 py-0.5 rounded ${

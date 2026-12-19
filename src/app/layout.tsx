@@ -1,7 +1,12 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Navbar } from '../shared/components/Navbar';
 import { Footer } from '../shared/components/Footer';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1
+};
 
 export const metadata: Metadata = {
   title: 'Find a licensed lab. Book your tests.',
@@ -38,13 +43,17 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen bg-[var(--bg)] text-[var(--text)] antialiased flex flex-col transition-colors duration-200 bg-dot-grid relative">
-        {/* Soft radial green glows */}
-        <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[550px] ambient-glow pointer-events-none -z-10" />
-        <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-[800px] h-[450px] ambient-glow-bottom pointer-events-none -z-10" />
+      <body className="min-h-screen bg-[var(--bg)] text-[var(--text)] antialiased flex flex-col transition-colors duration-200 bg-dot-grid relative overflow-x-clip">
+        {/* Soft radial glows clamped cleanly inside viewport */}
+        <div className="fixed inset-x-0 top-0 h-[550px] flex justify-center pointer-events-none -z-10 overflow-hidden">
+          <div className="w-full max-w-[1000px] h-full ambient-glow" />
+        </div>
+        <div className="fixed inset-x-0 bottom-0 h-[450px] flex justify-center pointer-events-none -z-10 overflow-hidden">
+          <div className="w-full max-w-[800px] h-full ambient-glow-bottom" />
+        </div>
 
         <Navbar />
-        <main className="flex-1">
+        <main className="flex-1 w-full min-w-0">
           {children}
         </main>
         <Footer />

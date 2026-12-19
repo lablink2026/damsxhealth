@@ -156,9 +156,9 @@ body {
 
 /* Square Icon Glass Button */
 .btn-icon-glass {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -166,6 +166,13 @@ body {
   border: 1px solid var(--border);
   color: var(--text);
   transition: all 0.18s ease;
+}
+@media (min-width: 640px) {
+  .btn-icon-glass {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
 }
 .btn-icon-glass:hover {
   background: var(--surface-hover);

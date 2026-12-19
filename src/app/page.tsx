@@ -454,27 +454,27 @@ export default function HomePage() {
 
       {/* 2. Key Metrics Showcase */}
       <section className="max-w-[1240px] mx-auto px-4 sm:px-6">
-        <div className="rounded-2xl sm:rounded-3xl bg-[var(--surface)] p-5 sm:p-8 border border-[var(--border)] shadow-sm">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-5 gap-x-3 sm:gap-6 text-center">
-            <div className="space-y-0.5 sm:space-y-1 pr-2 sm:pr-4 border-r border-[var(--border)]">
-              <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[var(--text)] font-serif italic">
+        <div className="rounded-2xl sm:rounded-3xl bg-[var(--surface)] p-4 sm:p-8 border border-[var(--border)] shadow-sm">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-5 gap-x-2 sm:gap-6 text-center">
+            <div className="space-y-0.5 sm:space-y-1 pr-2 sm:pr-4 border-r border-[var(--border)] min-w-0">
+              <div className="text-xl sm:text-3xl lg:text-4xl xl:text-5xl font-extrabold text-[var(--text)] font-serif italic">
                 {liveLabs.length > 0 ? liveLabs.length : '4'}
               </div>
               <div className="text-[11px] sm:text-xs font-semibold text-[var(--text)]">Verified partner labs</div>
               <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Lagos &amp; Abuja</div>
             </div>
-            <div className="space-y-0.5 sm:space-y-1 lg:border-r border-[var(--border)] pl-2 sm:pl-0 pr-0 sm:pr-4">
-              <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[var(--accent)] font-serif italic">40+</div>
+            <div className="space-y-0.5 sm:space-y-1 lg:border-r border-[var(--border)] pl-2 sm:pl-0 pr-0 sm:pr-4 min-w-0">
+              <div className="text-xl sm:text-3xl lg:text-4xl xl:text-5xl font-extrabold text-[var(--accent)] font-serif italic">40+</div>
               <div className="text-[11px] sm:text-xs font-semibold text-[var(--text)]">Starter clinical tests</div>
               <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Upfront catalog pricing</div>
             </div>
-            <div className="space-y-0.5 sm:space-y-1 pr-2 sm:pr-4 border-r border-[var(--border)] pt-3 lg:pt-0 border-t lg:border-t-0">
-              <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[var(--text)] font-serif italic">2–6 hrs</div>
+            <div className="space-y-0.5 sm:space-y-1 pr-2 sm:pr-4 border-r border-[var(--border)] pt-3 lg:pt-0 border-t lg:border-t-0 min-w-0">
+              <div className="text-xl sm:text-3xl lg:text-4xl xl:text-5xl font-extrabold text-[var(--text)] font-serif italic">2–6 hrs</div>
               <div className="text-[11px] sm:text-xs font-semibold text-[var(--text)]">Typical turnaround</div>
               <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Routine same-day assays</div>
             </div>
-            <div className="space-y-0.5 sm:space-y-1 pl-2 sm:pl-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-[var(--border)]">
-              <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[var(--gold)] font-serif italic">Ed25519</div>
+            <div className="space-y-0.5 sm:space-y-1 pl-2 sm:pl-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-[var(--border)] min-w-0">
+              <div className="text-xl sm:text-3xl lg:text-4xl xl:text-5xl font-extrabold text-[var(--gold)] font-serif italic break-words">Ed25519</div>
               <div className="text-[11px] sm:text-xs font-semibold text-[var(--text)]">Signed reports</div>
               <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Tamper-evident QR verification</div>
             </div>
@@ -547,7 +547,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="pt-2.5 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
+              <div className="pt-2.5 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <span className="text-[var(--text-muted)] font-medium">Licensed MLSCN scientists</span>
                 <Link
                   href={`/search?dept=${dept.id}`}
@@ -866,7 +866,7 @@ export default function HomePage() {
               className="rounded-2xl bg-[var(--card)] p-5 flex flex-col justify-between space-y-4 shadow-sm border border-[var(--border)] card-hover-lift"
             >
               <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="data-tag text-[9px] px-2.5 py-0.5 rounded-full bg-[var(--accent)]/10 text-[var(--accent)] border border-[var(--accent)]/20 font-semibold font-sans">
                       {lab.status}
@@ -964,9 +964,9 @@ export default function HomePage() {
               className="rounded-2xl bg-[var(--card)] p-5 space-y-3.5 flex flex-col justify-between border border-[var(--border)] card-hover-lift shadow-sm"
             >
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <span className="text-[11px] font-semibold text-[var(--accent)]">{item.code}</span>
-                  <span className="text-[11px] text-[var(--text-muted)]">{item.category}</span>
+                  <span className="text-[11px] text-[var(--text-muted)] text-right">{item.category}</span>
                 </div>
                 <h3 className="font-bold text-[var(--text)] text-base">
                   {item.name}

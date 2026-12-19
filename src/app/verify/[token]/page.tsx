@@ -165,22 +165,22 @@ export default function ResultVerificationPage({
                 </div>
               </div>
 
-              <div className="p-5 rounded-[20px] bg-[var(--bg-raised)] border border-[var(--border)] text-left text-xs space-y-2.5 font-mono shadow-inner">
-                <div className="flex justify-between items-center">
+              <div className="p-4 sm:p-5 rounded-[20px] bg-[var(--bg-raised)] border border-[var(--border)] text-left text-xs space-y-2.5 font-mono shadow-inner">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[var(--text-muted)]">Patient (Masked):</span>
                   <span className="font-bold text-[var(--text)]">
                     {data.patientMasked?.initials} ({data.patientMasked?.sex}
                     {data.patientMasked?.ageYears ? `, ${data.patientMasked.ageYears} yrs` : ''})
                   </span>
                 </div>
-                <div className="flex justify-between items-center">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[var(--text-muted)]">Analyzed test:</span>
-                  <span className="font-bold text-[var(--text)] text-right">{data.report?.testName}</span>
+                  <span className="font-bold text-[var(--text)] sm:text-right break-words">{data.report?.testName}</span>
                 </div>
                 {data.report?.parameters?.map((p: any, idx: number) => (
-                  <div key={idx} className="flex justify-between items-center pt-1 border-t border-[var(--border)]/50">
+                  <div key={idx} className="flex flex-wrap justify-between items-center gap-2 pt-1 border-t border-[var(--border)]/50">
                     <span className="text-[var(--text-muted)]">{p.parameterName}:</span>
-                    <span className="font-bold text-[var(--accent)]">
+                    <span className="font-bold text-[var(--accent)] sm:text-right break-words">
                       {p.value} {p.unit || ''} {p.referenceRange ? `(${p.referenceRange})` : ''}
                     </span>
                   </div>
@@ -194,19 +194,19 @@ export default function ResultVerificationPage({
                     <span className="text-[10px] text-[var(--text-muted)] group-open:rotate-180 transition-transform">▼</span>
                   </summary>
                   <div className="pt-3 space-y-2 text-[11px] border-t border-[var(--border)] mt-2">
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap justify-between gap-2">
                       <span className="text-[var(--text-muted)]">Algorithm / Key ID:</span>
-                      <span className="text-[var(--text)]">
+                      <span className="text-[var(--text)] break-all">
                         {data.cryptography.algorithm} ({data.cryptography.keyId})
                       </span>
                     </div>
-                    <div className="flex justify-between gap-2">
+                    <div className="flex flex-wrap justify-between gap-2">
                       <span className="text-[var(--text-muted)]">Document SHA-256:</span>
-                      <span className="text-[var(--text)] truncate max-w-[200px]">
+                      <span className="text-[var(--text)] truncate max-w-full sm:max-w-[200px]">
                         {data.cryptography.documentSha256}
                       </span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap justify-between gap-2">
                       <span className="text-[var(--text-muted)]">Verification status:</span>
                       <span className={data.signatureVerified ? 'text-[var(--accent)] font-semibold' : 'text-[var(--critical)] font-semibold'}>
                         {data.signatureVerified ? 'Signature verified authentic' : 'Verification mismatch'}

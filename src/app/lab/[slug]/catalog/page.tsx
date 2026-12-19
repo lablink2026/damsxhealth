@@ -472,7 +472,7 @@ export default function LabDepartmentsAndCatalogPage() {
                       )}
 
                       {canManage && (
-                        <form onSubmit={(e) => handleAddRange(e, t.id)} className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                        <form onSubmit={(e) => handleAddRange(e, t.id)} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 pt-1">
                           <input
                             required
                             placeholder="Parameter Name"
@@ -556,7 +556,7 @@ export default function LabDepartmentsAndCatalogPage() {
                 onChange={(e) => setEditingTest({ ...editingTest, name: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-[var(--text)]"
               />
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input
                   required
                   type="number"

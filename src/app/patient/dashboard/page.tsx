@@ -169,8 +169,8 @@ export default function PatientDashboardPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="bg-[var(--bg-raised)] rounded-[22px] p-6 sm:p-8 border border-[var(--border)] space-y-6">
-                <div className="h-52 flex items-end justify-between gap-4 sm:gap-6 pt-8 px-2 sm:px-16 border-b border-[var(--border)] relative overflow-hidden">
+              <div className="bg-[var(--bg-raised)] rounded-[22px] p-4 sm:p-8 border border-[var(--border)] space-y-6 overflow-x-auto">
+                <div className="h-52 min-w-[260px] flex items-end justify-between gap-3 sm:gap-6 pt-8 px-2 sm:px-16 border-b border-[var(--border)] relative">
                   {glucoseTrends.map((point: any, idx: number) => {
                     const heightPercent = Math.min(100, Math.max(25, (point.value / 140) * 100));
                     const isNormal = point.flag === 'normal';
@@ -372,7 +372,7 @@ export default function PatientDashboardPage() {
               <p className="text-xs font-mono text-[var(--text-muted)] py-6 text-center">Generating plain-language explanation...</p>
             ) : (
               <>
-                <div className="p-4 rounded-[16px] bg-[var(--bg-raised)] border border-[var(--border)] text-xs flex justify-between font-mono">
+                <div className="p-4 rounded-[16px] bg-[var(--bg-raised)] border border-[var(--border)] text-xs flex flex-wrap justify-between gap-2 font-mono">
                   <span>Value: <strong className="text-[var(--accent)]">{explainingResult.value}</strong></span>
                   <span>Interval: <strong className="text-[var(--text-muted)]">{explainingResult.range}</strong></span>
                 </div>

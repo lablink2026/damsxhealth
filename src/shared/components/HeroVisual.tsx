@@ -10,7 +10,7 @@ export function HeroVisual() {
       <div className="absolute inset-0 m-auto w-64 h-64 sm:w-72 sm:h-72 rounded-full bg-[var(--accent)] opacity-20 blur-3xl pointer-events-none -z-10" />
 
       {/* Top-Right Floating Accreditation Badge (Responsive & Sleek) */}
-      <div className="absolute -top-3 right-0 sm:-top-5 sm:-right-4 z-20 rounded-xl sm:rounded-2xl bg-[var(--bg-raised)]/95 backdrop-blur-md border border-[var(--border)] px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 shadow-xl flex items-center gap-2 sm:gap-2.5 hero-badge-pop">
+      <div className="absolute -top-3 right-1 sm:-top-5 sm:-right-4 z-20 rounded-xl sm:rounded-2xl bg-[var(--bg-raised)]/95 backdrop-blur-md border border-[var(--border)] px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 shadow-xl flex items-center gap-2 sm:gap-2.5 hero-badge-pop max-w-[calc(100%-0.5rem)]">
         <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-[var(--accent)]/15 text-[var(--accent)] flex items-center justify-center flex-shrink-0">
           <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
@@ -38,7 +38,7 @@ export function HeroVisual() {
       </div>
 
       {/* Single Floating Report Card (Overlapping bottom-left corner with zero horizontal overflow) */}
-      <div className="absolute -bottom-4 left-0 sm:-bottom-6 sm:-left-6 z-20 w-[210px] sm:w-[260px] rounded-xl sm:rounded-2xl bg-[var(--bg-raised)] border border-[var(--border)] p-3 sm:p-4 shadow-2xl space-y-2.5 hero-report-card-animate">
+      <div className="absolute -bottom-4 left-1 sm:-bottom-6 sm:-left-6 z-20 w-[196px] sm:w-[260px] max-w-[calc(100%-0.5rem)] rounded-xl sm:rounded-2xl bg-[var(--bg-raised)] border border-[var(--border)] p-3 sm:p-4 shadow-2xl space-y-2.5 hero-report-card-animate">
         {/* Card Header */}
         <div className="flex items-center justify-between pb-1.5 border-b border-[var(--border)]">
           <span className="text-[10px] sm:text-[11px] font-semibold text-[var(--text-muted)] tracking-tight">

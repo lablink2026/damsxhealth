@@ -12,13 +12,13 @@ export interface LogoProps {
 export function Logo({ className = '', size = 'nav' }: LogoProps) {
   const heightClass =
     size === 'footer'
-      ? 'h-9 sm:h-11 w-auto'
-      : 'h-7 sm:h-8 md:h-9 w-auto';
+      ? 'h-8 sm:h-11 w-auto max-w-[160px] sm:max-w-none'
+      : 'h-6 sm:h-8 md:h-9 w-auto max-w-[112px] sm:max-w-none';
 
   return (
     <Link
       href="/"
-      className={`inline-flex items-center group select-none transition-transform duration-200 active:scale-95 ${className}`}
+      className={`inline-flex items-center shrink-0 group select-none transition-transform duration-200 active:scale-95 ${className}`}
       aria-label="DamsX — Find a licensed lab. Book your tests."
     >
       {/* Light theme logo (charcoal "dams" + gradient violet X on transparent background) */}

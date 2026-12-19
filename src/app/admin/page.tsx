@@ -766,7 +766,7 @@ export default function PlatformAdminPage() {
       {/* TAB 4: Platform Bookings & Transactions Monitor */}
       {tab === 'transactions' && overview && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="rounded-3xl glass p-6 border border-[var(--border)] overflow-x-auto space-y-3">
+          <div className="min-w-0 rounded-3xl glass p-5 sm:p-6 border border-[var(--border)] overflow-x-auto space-y-3">
             <h2 className="text-base font-bold text-[var(--text)]">Recent Cross-Tenant Bookings</h2>
             <table className="w-full text-left text-xs border-collapse min-w-[460px]">
               <thead>
@@ -793,7 +793,7 @@ export default function PlatformAdminPage() {
             </table>
           </div>
 
-          <div className="rounded-3xl glass p-6 border border-[var(--border)] overflow-x-auto space-y-3">
+          <div className="min-w-0 rounded-3xl glass p-5 sm:p-6 border border-[var(--border)] overflow-x-auto space-y-3">
             <h2 className="text-base font-bold text-[var(--text)]">Recent Payment Settlements &amp; Commissions</h2>
             <table className="w-full text-left text-xs border-collapse min-w-[480px]">
               <thead>
@@ -1176,16 +1176,16 @@ export default function PlatformAdminPage() {
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleSavePlan}
-            className="w-full max-w-lg rounded-3xl glass bg-[var(--bg-raised)] p-6 border border-[var(--border)] space-y-4 shadow-2xl text-xs"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl glass bg-[var(--bg-raised)] p-5 sm:p-6 border border-[var(--border)] space-y-4 shadow-2xl text-xs"
           >
             <h3 className="text-base font-extrabold text-[var(--text)]">Configure Plan: {editingPlan.name}</h3>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 required
                 placeholder="Plan Name"
                 value={editingPlan.name}
                 onChange={(e) => setEditingPlan({ ...editingPlan, name: e.target.value })}
-                className="px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-[var(--text)] col-span-2"
+                className="px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--border)] text-[var(--text)] sm:col-span-2"
               />
               <label className="space-y-1">
                 <span>Monthly Price (₦)</span>

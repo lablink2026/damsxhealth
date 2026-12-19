@@ -425,7 +425,7 @@ export default function LabBookingsPage() {
               {canManage && selected.status !== 'cancelled' && (
                 <div className="space-y-3 pt-3 border-t border-[var(--border)]">
                   <div className="text-xs font-bold text-[var(--text)]">Reschedule &amp; Patient Communication</div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input
                       type="date"
                       value={reschedDate}

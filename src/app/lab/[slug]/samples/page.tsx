@@ -366,7 +366,7 @@ export default function LabSamplesPage() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs bg-[var(--bg-raised)] p-3.5 rounded-2xl border border-[var(--border)]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[var(--bg-raised)] p-3.5 rounded-2xl border border-[var(--border)]">
                 <div>
                   <div className="text-[10px] font-mono text-[var(--text-muted)]">Collected By / At</div>
                   <div className="font-semibold text-[var(--text)]">{selected.phlebotomistName || '—'}</div>
